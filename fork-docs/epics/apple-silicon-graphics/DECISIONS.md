@@ -9,6 +9,7 @@
 | 2026-11-22 | Preserve native MetalFX and experimental generative research as separate tracks | Research; no runtime implementation or local measurements |
 | 2026-11-23 | Store an English epic and GFX task folders in the personal fork, on a branch from `develop`, then integrate the documentation into `develop` | Explicit documentation/integration request; no upstream PR |
 | 2026-11-23 | Prepare GFX-001 as the first implementation handoff | Planning sequence; all renderer tasks remain not started |
+| 2026-11-23 | Start GFX-001 in its own branch from personal `develop` | Explicit human request; native-only probe first, wgpu integration and acceptance still pending |
 
 The original conversation placed particular value on generative changes to
 lighting, skin and materials. Starting with GFX-001 provides a bounded native
@@ -69,3 +70,8 @@ and in its task folder, keeping the history visible.
   because `pwsh` is not installed; no Rust compilation, GPU test or CI result
   is claimed for this documentation-only change. No upstream synchronization
   is part of this task; `origin/develop` was fetched before branching.
+- **2026-11-23 GFX-001 start:** [native support and encoding](tasks/GFX-001/EXPERIMENT.md)
+  pass on the M3 Max, including a corrected private-texture allocation under
+  Metal API validation. No Aurora rendering mode, model, dependency, CI or
+  shared setting changes. The interoperability and equal-workload comparison
+  gates remain open; other graphics tasks have not started.

@@ -2,13 +2,13 @@
 id: "GFX-001"
 title: "Native MetalFX temporal reconstruction"
 area: "Reconstruction"
-stage: "analysed"
+stage: "prototype"
 interest: "High"
 researched: "2026-11-22"
 updated: "2026-11-23"
-summary: "Compare native MetalFX reconstruction with FSR 3.1 on the M3 Max."
-next_step: "Verify OS/device support and prove native GPU texture/command interoperability."
-evidence: ""
+summary: "Native support and four-frame MetalFX smoke pass on M3 Max; Aurora/wgpu integration pending."
+next_step: "Prove wgpu/Metal texture and command interoperability with the pinned toolchain and platform checks."
+evidence: "EXPERIMENT.md"
 ---
 
 # GFX-001: Native MetalFX temporal reconstruction
@@ -19,7 +19,22 @@ evidence: ""
 | --- | --- |
 | Target | M3 Max, with runtime OS/device support checks |
 | Dependencies | Native texture/command interoperability and existing FSR/TAA inputs |
-| Evidence | No local support query, prototype, measurements or human validation |
+| Evidence | [Native-only prototype passed](EXPERIMENT.md); wgpu integration, performance and human validation pending |
+
+## Current implementation slice
+
+Started on 2026-11-23 from personal `develop`, in `feat/gfx-001-metalfx`.
+The independent [native probe](../../../../../scripts/metalfx-probe.swift)
+confirms `supportsDevice` and encodes four synthetic frames on the M3 Max,
+including first-use/cut resets, with Metal API validation and a numerical
+output check. It also handles a simulated unsupported-device result.
+This prototype does not run inside Aurora; no anti-aliasing setting is added.
+See [the experiment record](EXPERIMENT.md) for the commands, storage-mode
+bug found by validation, observed output and exact remaining integration gates.
+
+The Rust viewer checks cannot run here with the available tools: the pinned
+Rust 1.100.0, PowerShell and `gh` are unavailable. No substitute toolchain,
+viewer compilation, upstream ownership check or FSR benchmark is claimed.
 
 ## Outcome
 

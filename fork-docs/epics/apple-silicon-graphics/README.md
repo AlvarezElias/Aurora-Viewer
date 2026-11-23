@@ -7,7 +7,7 @@
 | Initial research | 2026-11-22 |
 | Fork documentation | 2026-11-23 |
 | Research maturity | Initial analysis recorded; external claims require rechecking before implementation |
-| Runtime maturity | No prototype, local benchmark or human validation |
+| Runtime maturity | GFX-001 native-only probe passed; Aurora integration, benchmarks and human validation pending |
 | First implementation task | GFX-001 |
 
 ## Purpose
@@ -19,15 +19,16 @@ Start implementation planning with GFX-001, the first numbered task, while
 keeping the other tracks explicit rather than implying that MetalFX supplies
 generative relighting.
 
-This epic records research and a proposed implementation sequence. The
-current request authorizes documentation and personal `develop` integration;
-it does not start the renderer implementation or install third-party models.
+The initial request covered research documentation and its integration into
+personal `develop`. On 2026-11-23 the human requested starting GFX-001; its
+native support/encoding probe is now recorded. Renderer integration remains
+pending, and the other GFX tasks remain research only.
 
 ## Tasks
 
 | ID | Task | Research | Implementation | Dependency / next gate |
 | --- | --- | --- | --- | --- |
-| [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | Analysed | Not started | Verify device support and GPU interoperability; compare with FSR 3.1 |
+| [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | Analysed | Native-only prototype | Prove wgpu interoperability, integrate and compare with FSR 3.1 |
 | [GFX-002](tasks/GFX-002/README.md) | Native frame interpolation | Analysed | Not started | Reuse GFX-001 input/interoperability work; design UI composition and frame pacing |
 | [GFX-003](tasks/GFX-003/README.md) | Neural denoising for lighting | Analysed | Not started | Select a noisy lighting/reflection effect and define its auxiliary buffers |
 | [GFX-004](tasks/GFX-004/README.md) | Generative image enhancement | Analysed | Not started | Check model conditions and compare offline demo images before considering live integration |

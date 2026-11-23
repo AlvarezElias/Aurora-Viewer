@@ -13,7 +13,7 @@ personal research to the upstream `docs/` wiki catalogue.
 
 | Epic | Research status | Implementation status | Next task |
 | --- | --- | --- | --- |
-| [Apple Silicon graphics](epics/apple-silicon-graphics/README.md) | Initial analysis recorded | No prototype or local measurements | [GFX-001: native MetalFX temporal reconstruction](epics/apple-silicon-graphics/tasks/GFX-001/README.md) |
+| [Apple Silicon graphics](epics/apple-silicon-graphics/README.md) | Initial analysis recorded | GFX-001 native-only prototype passed; viewer integration/benchmarks pending | [GFX-001: native MetalFX temporal reconstruction](epics/apple-silicon-graphics/tasks/GFX-001/README.md) |
 
 ## Keeping the records useful
 

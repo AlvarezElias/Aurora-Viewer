@@ -16,6 +16,23 @@ cargo run -p aurora-viewer -- --title "Test my-task"
 
 The logs are in `%LOCALAPPDATA%\Aurora\AuroraViewer\data\logs\`.
 
+**Personal-fork MetalFX probe (macOS, GFX-001):** from its task worktree,
+create `.scratch/swift-module-cache`, then run
+`xcrun swift -warnings-as-errors -module-cache-path .scratch/swift-module-cache scripts/metalfx-probe.swift support`.
+Replace `support` with `smoke` to encode four synthetic 320 × 180 → 640 × 360
+frames (reverse-Z, zero motion/jitter, fixed exposure, first-use and cut resets).
+Prefix the smoke command with `env MTL_DEBUG_LAYER=1` to enable Metal API validation.
+The tool emits JSON: exit 0 means support/smoke success, 2 means unsupported,
+and 1 means invalid arguments, initialization, GPU or output-check failure.
+`simulate-unsupported` returns 2 before selecting a device or creating a scaler;
+it tests only the diagnostic refusal branch, not an unsupported physical GPU.
+The smoke run scans RGB pixels after one bounded diagnostic readback (30 s
+completion timeout, absolute-error tolerance 0.03). It opens no viewer, reads no
+viewer settings/assets and changes no rendering mode. This native-only probe
+does not prove wgpu interoperability, temporal image quality or a speedup over
+FSR. See the personal
+[experiment record](../fork-docs/epics/apple-silicon-graphics/tasks/GFX-001/EXPERIMENT.md).
+
 The VR preferences can be inspected offline with `AURORA_DEMO_OPTIONS=vr`.
 Headset movement and resolution checks are listed in [VR.md](VR.md#movement-and-camera-preferences).
 

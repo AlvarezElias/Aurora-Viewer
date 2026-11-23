@@ -4,10 +4,12 @@
 
 ## Evidence available now
 
-Only source review and external reports. There are no local MetalFX support
-results, model outputs, M3 Max performance measurements, demo captures or
-human acceptance records for these proposed features. Documentation checks
-must not be reported as renderer tests.
+Source review, external reports and the [GFX-001 native support/encoding
+experiment](tasks/GFX-001/EXPERIMENT.md) are available. That standalone probe
+passed on the M3 Max under Metal API validation; it does not establish wgpu
+interoperability or Aurora image quality. There are no model outputs, M3 Max
+performance comparisons, viewer demo captures or human acceptance records.
+Documentation checks must not be reported as renderer tests.
 
 ## Reproducible experiment record
 
