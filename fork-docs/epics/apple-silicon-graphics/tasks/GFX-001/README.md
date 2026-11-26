@@ -5,9 +5,9 @@ area: "Reconstruction"
 stage: "prototype"
 interest: "High"
 researched: "2026-11-22"
-updated: "2026-11-23"
+updated: "2026-11-26"
 summary: "Native support and four-frame MetalFX smoke pass on M3 Max; Aurora/wgpu integration pending."
-next_step: "Prove wgpu/Metal texture and command interoperability with the pinned toolchain and platform checks."
+next_step: "Test the updated viewer against the reproduced Metal shader failure before continuing wgpu interoperability."
 evidence: "EXPERIMENT.md"
 ---
 
@@ -32,9 +32,13 @@ This prototype does not run inside Aurora; no anti-aliasing setting is added.
 See [the experiment record](EXPERIMENT.md) for the commands, storage-mode
 bug found by validation, observed output and exact remaining integration gates.
 
-The Rust viewer checks cannot run here with the available tools: the pinned
-Rust 1.100.0, PowerShell and `gh` are unavailable. No substitute toolchain,
-viewer compilation, upstream ownership check or FSR benchmark is claimed.
+On 2026-11-26 this branch was merged with official main. The installed 0.9.13
+viewer reproduces a completely black image offline with ray tracing off,
+while the independent MetalFX probe still passes. See the
+[synchronization and diagnostic record](UPDATE-2026-11-26.md). Rust 1.100.0,
+PowerShell and `gh` are now installed; `gh` is not authenticated. Testing the
+updated viewer and full platform checks remain pending, with the local macOS
+build exception requested under AGENTS.md. No FSR benchmark is claimed.
 
 ## Outcome
 

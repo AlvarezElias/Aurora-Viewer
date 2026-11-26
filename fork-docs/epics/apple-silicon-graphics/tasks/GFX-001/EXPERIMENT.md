@@ -5,6 +5,9 @@
 Status: native-only prototype passed on 2026-11-23. Aurora integration,
 wgpu interoperability, performance comparisons and human acceptance are pending.
 
+For the later main synchronization, newly installed tools and the independent
+0.9.13 black-screen reproduction, see the [2026-11-26 update](UPDATE-2026-11-26.md).
+
 ## Question and scope
 
 Can this Mac create and encode the native MetalFX temporal scaler using the
