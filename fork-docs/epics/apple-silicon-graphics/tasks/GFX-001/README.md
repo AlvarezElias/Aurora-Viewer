@@ -6,9 +6,9 @@ stage: "prototype"
 interest: "High"
 researched: "2026-11-22"
 updated: "2026-11-27"
-summary: "Native support and four-frame MetalFX smoke pass on M3 Max; Aurora/wgpu integration pending."
-next_step: "Obtain human acceptance of the repaired viewer, then resume MetalFX/wgpu interoperability."
-evidence: "EXPERIMENT.md"
+summary: "Native and wgpu/MetalFX round-trip prototypes pass on M3 Max; viewer integration pending."
+next_step: "Integrate reconstruction with verified motion/jitter and same-queue frame splits; obtain viewer acceptance."
+evidence: "INTEROP-2026-11-27.md"
 ---
 
 # GFX-001: Native MetalFX temporal reconstruction
@@ -19,7 +19,7 @@ evidence: "EXPERIMENT.md"
 | --- | --- |
 | Target | M3 Max, with runtime OS/device support checks |
 | Dependencies | Native texture/command interoperability and existing FSR/TAA inputs |
-| Evidence | [Native-only prototype passed](EXPERIMENT.md); wgpu integration, performance and human validation pending |
+| Evidence | [Native probe](EXPERIMENT.md) and [wgpu round trip](INTEROP-2026-11-27.md) pass; viewer integration, performance and human validation pending |
 
 ## Current implementation slice
 
@@ -46,6 +46,12 @@ errors. The human selected this tested main-based build instead of a separate
 the repair record). Human session acceptance remains pending. No FSR benchmark
 is claimed.
 
+On 2026-11-27 the [wgpu round-trip example](INTEROP-2026-11-27.md) passes
+eight synthetic frames with Metal API validation and a negative control.
+The pinned wgpu forbids mixed raw/wgpu encoders: a production path must split
+the frame into ordered producer, native and consumer buffers on one queue.
+This gate adds no viewer mode and does not validate motion/jitter or quality.
+
 ## Outcome
 
 Offer native MetalFX temporal reconstruction as an optional macOS path and
@@ -69,7 +75,8 @@ the paths are implementation entry points, not a frozen patch plan.
 1. Branch from current personal `develop` in an isolated task worktree.
 2. Check the exact MetalFX API, OS availability and `supportsDevice` result;
    record unsupported behaviour before enabling any new mode.
-3. Prove GPU texture and command interoperability in a bounded demo path,
+3. Prove GPU texture and command interoperability in a bounded experiment (the
+   synthetic round trip passes; production wrapping remains pending),
    with resource lifetime and wgpu usage tracking explicit.
 4. Prepare motion format/direction/scale, reverse-Z depth, exposure and jitter.
    Do not pass FSR's exposure or masks through without checking conventions.

@@ -33,6 +33,21 @@ does not prove wgpu interoperability, temporal image quality or a speedup over
 FSR. See the personal
 [experiment record](../fork-docs/epics/apple-silicon-graphics/tasks/GFX-001/EXPERIMENT.md).
 
+**Personal-fork wgpu/MetalFX round trip (macOS 13+, GFX-001):** run
+`env MTL_DEBUG_LAYER=1 cargo run --locked -p aurora-render --example metalfx_interop -- smoke`
+from the task worktree. This opt-in executable runs eight synthetic frames
+at 320×180 → 640×360 and 192×128 → 384×256, with an actual wgpu producer and
+non-identity wgpu consumer around native MetalFX. Exit 0 means all frames
+passed the numerical oracle; exit 2 is an unsupported device/platform;
+exit 1 is a bad mode, initialization/GPU error or failed output check.
+`simulate-unsupported` returns 2 before GPU allocation. After building,
+`target/debug/examples/metalfx_interop skip-native` must fail with exit 1:
+it omits native writes to verify that the oracle rejects the zero sentinel.
+The tool reads no shared viewer settings/assets and opens no viewer. Its
+30-second bounded wait and CPU mapping are diagnostics only. Zero motion,
+zero jitter and quadrant interiors do not test temporal quality or FSR parity.
+See the fork [round-trip record](../fork-docs/epics/apple-silicon-graphics/tasks/GFX-001/INTEROP-2026-11-27.md).
+
 The VR preferences can be inspected offline with `AURORA_DEMO_OPTIONS=vr`.
 Headset movement and resolution checks are listed in [VR.md](VR.md#movement-and-camera-preferences).
 

@@ -2442,6 +2442,16 @@ gravity-aligned so a headset resting tilted cannot introduce a persistent horizo
 offset when worn. Late runtime attachment and production disconnect recovery
 remain in progress.
 
+The personal GFX-001 `aurora-render/examples/metalfx_interop.rs` and its WGSL
+shader are an opt-in macOS-only GPU round-trip experiment: wgpu-produced
+textures, native MetalFX, then a wgpu compute consumer. Only this executable
+links MetalFX. The pinned wgpu forbids mixed raw/wgpu APIs in one encoder;
+three ordered buffers on its original queue establish external usage
+transitions and keep output initialized before native writes. Eight synthetic
+frames cover two recreated sizes and first-use/cut resets; diagnostic
+readback and bounded waits are confined to the example. It is not a viewer
+reconstruction path or a performance comparison.
+
 ## `aurora-viewer` in detail
 
 Inventory local-file thumbnails prepare whole-image square scaling

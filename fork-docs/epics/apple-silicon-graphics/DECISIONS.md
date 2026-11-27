@@ -77,3 +77,9 @@ and in its task folder, keeping the history visible.
   Metal API validation. No Aurora rendering mode, model, dependency, CI or
   shared setting changes. The interoperability and equal-workload comparison
   gates remain open; other graphics tasks have not started.
+
+- **2026-11-27 GFX-001 continuation:** [wgpu round trip](tasks/GFX-001/INTEROP-2026-11-27.md)
+  passes eight synthetic frames on the M3 Max under Metal API validation.
+  Use separate ordered wgpu/raw/wgpu buffers: the pinned encoder API forbids
+  mixing. Viewer integration, equivalent FSR comparisons and human acceptance
+  remain pending; no production mode or dependency was added.

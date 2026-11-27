@@ -15,8 +15,8 @@ MetalFX reconstruction alone does not provide it.
 
 The [GFX epic](fork-docs/epics/apple-silicon-graphics/README.md) contains the
 analysis, decisions, shared validation plan and separate GFX-001 through
-GFX-004 folders. GFX-001 has started with a native-only support/encoding probe;
-Aurora/wgpu integration, local benchmarks and human validation are pending.
+GFX-004 folders. GFX-001 has native support/encoding and wgpu round-trip prototypes;
+viewer integration, local benchmarks and human validation are pending.
 GFX-002 through GFX-004 remain research only.
 The epic records the official no-AI product claim and unresolved model-use
 and distribution questions before a runtime feature is chosen.

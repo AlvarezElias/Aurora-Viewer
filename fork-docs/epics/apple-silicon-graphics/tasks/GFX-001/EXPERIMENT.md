@@ -2,8 +2,9 @@
 
 [Task](README.md) · [Shared validation](../../VALIDATION.md)
 
-Status: native-only prototype passed on 2026-11-23. Aurora integration,
-wgpu interoperability, performance comparisons and human acceptance are pending.
+Status: native-only prototype passed on 2026-11-23. The subsequent
+[wgpu round trip](INTEROP-2026-11-27.md) passes on 2026-11-27; viewer
+integration, performance comparisons and human acceptance remain pending.
 
 For the later main synchronization, newly installed tools and the independent
 0.9.13 black-screen reproduction, see the [2026-11-26 update](UPDATE-2026-11-26.md).

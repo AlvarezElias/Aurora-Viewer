@@ -7,7 +7,7 @@
 | Initial research | 2026-11-22 |
 | Fork documentation | 2026-11-23 |
 | Research maturity | Initial analysis recorded; external claims require rechecking before implementation |
-| Runtime maturity | GFX-001 native-only probe passed; Aurora integration, benchmarks and human validation pending |
+| Runtime maturity | GFX-001 native and wgpu round-trip probes pass; viewer integration, benchmarks and human validation pending |
 | First implementation task | GFX-001 |
 
 ## Purpose
@@ -28,7 +28,7 @@ pending, and the other GFX tasks remain research only.
 
 | ID | Task | Research | Implementation | Dependency / next gate |
 | --- | --- | --- | --- | --- |
-| [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | Analysed | Native-only prototype | Prove wgpu interoperability, integrate and compare with FSR 3.1 |
+| [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | Analysed | wgpu round-trip prototype | Integrate production reconstruction and compare with FSR 3.1 |
 | [GFX-002](tasks/GFX-002/README.md) | Native frame interpolation | Analysed | Not started | Reuse GFX-001 input/interoperability work; design UI composition and frame pacing |
 | [GFX-003](tasks/GFX-003/README.md) | Neural denoising for lighting | Analysed | Not started | Select a noisy lighting/reflection effect and define its auxiliary buffers |
 | [GFX-004](tasks/GFX-004/README.md) | Generative image enhancement | Analysed | Not started | Check model conditions and compare offline demo images before considering live integration |

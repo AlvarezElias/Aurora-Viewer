@@ -6,9 +6,13 @@
 
 Source review, external reports and the [GFX-001 native support/encoding
 experiment](tasks/GFX-001/EXPERIMENT.md) are available. That standalone probe
-passed on the M3 Max under Metal API validation; it does not establish wgpu
-interoperability or Aurora image quality. There are no model outputs, M3 Max
-performance comparisons, viewer demo captures or human acceptance records.
+passed on the M3 Max under Metal API validation. The subsequent
+[wgpu round-trip experiment](tasks/GFX-001/INTEROP-2026-11-27.md) also passes
+under validation with a negative control, establishing bounded synthetic
+interoperability. Aurora image quality and M3 Max performance comparisons
+remain pending. The separate terrain repair has offline demo captures; those
+are not MetalFX image-quality evidence. There are no model outputs or human
+acceptance records for MetalFX.
 Documentation checks must not be reported as renderer tests.
 
 ## Reproducible experiment record
