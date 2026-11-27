@@ -7,7 +7,7 @@
 | Initial research | 2026-11-22 |
 | Fork documentation | 2026-11-23 |
 | Research maturity | Initial analysis recorded; external claims require rechecking before implementation |
-| Runtime maturity | GFX-001 viewer path implemented locally; final replay, measurements and human validation pending |
+| Runtime maturity | GFX-001 viewer path measured locally; overall benefit and human validation pending |
 | First implementation task | GFX-001 |
 
 ## Purpose
@@ -22,15 +22,16 @@ generative relighting.
 The initial request covered research documentation and its integration into
 personal `develop`. On 2026-11-23 the human requested starting GFX-001; its
 native support/encoding and wgpu interoperability probes are recorded. The
-viewer integration is implemented on the task branch, with final replay,
-measurements and human acceptance pending. The other GFX tasks remain research
-only.
+viewer integration and fourteen-case replay pass on the task branch. Bounded
+GPU/memory measurements are recorded, without an overall speedup demonstrated;
+the wider visual matrix and human acceptance remain pending. The other GFX
+tasks remain research only.
 
 ## Tasks
 
 | ID | Task | Research | Implementation | Dependency / next gate |
 | --- | --- | --- | --- | --- |
-| [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | Analysed | Viewer prototype under validation | Finish replay/measurement and human acceptance |
+| [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | Analysed | Locally measured; under validation | Resolve uncapped sample, wider visuals and human acceptance |
 | [GFX-002](tasks/GFX-002/README.md) | Native frame interpolation | Analysed | Not started | Reuse GFX-001 input/interoperability work; design UI composition and frame pacing |
 | [GFX-003](tasks/GFX-003/README.md) | Neural denoising for lighting | Analysed | Not started | Select a noisy lighting/reflection effect and define its auxiliary buffers |
 | [GFX-004](tasks/GFX-004/README.md) | Generative image enhancement | Analysed | Not started | Check model conditions and compare offline demo images before considering live integration |

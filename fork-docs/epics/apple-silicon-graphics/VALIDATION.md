@@ -12,8 +12,12 @@ under validation with a negative control, establishing bounded synthetic
 interoperability. The [viewer implementation](tasks/GFX-001/RENDERER-2026-11-27.md) now has
 passing local checks and a final fourteen-case offline API matrix. Image review
 identified extra native edge stair-stepping; a jitter-sign correction improves
-the examined motion/switch edges. The human resolved the startup Keychain prompt. Full image acceptance and M3 Max
-performance comparisons remain pending. The separate terrain repair has offline demo captures; those
+the examined motion/switch edges. The human resolved the startup Keychain
+prompt. [Bounded capped measurements](tasks/GFX-001/MEASUREMENTS-2026-11-27.md)
+record actual GPU cost and Metal allocation, without an overall speedup. The
+uncapped native sample contains no complete rendered frames and is rejected.
+Full image acceptance, the skipped-frame audit and useful-benefit decision
+remain pending. The separate terrain repair has offline demo captures; those
 are not MetalFX image-quality evidence. There are no model outputs or human
 acceptance records for MetalFX.
 Documentation checks must not be reported as renderer tests.
