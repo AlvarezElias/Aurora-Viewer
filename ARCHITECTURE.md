@@ -2240,6 +2240,10 @@ lighting branches, and the macOS workflow (`.github/workflows/macos.yml`)
 draws a demo frame on an Apple GPU in the merge queue so that a shader
 change cannot break it unseen.
 
+The terrain fragment paths in `env.wgsl` keep lighting in the branch that
+retains a fragment, with `discard` in its sibling. This avoids an M3-and-later
+Metal compiler abort while preserving terrain alpha and reflection clipping.
+
 The build mesh inspector (`build/ui/mesh.rs`) reads the actual cached LOD
 geometry through `scene/mesh_inspection.rs`. It retains only the inspected
 mesh's four asynchronous geometry requests and a transient per-object LOD

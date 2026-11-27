@@ -7,7 +7,7 @@ interest: "High"
 researched: "2026-11-22"
 updated: "2026-11-26"
 summary: "Native support and four-frame MetalFX smoke pass on M3 Max; Aurora/wgpu integration pending."
-next_step: "Test the updated viewer against the reproduced Metal shader failure before continuing wgpu interoperability."
+next_step: "Obtain human acceptance of the repaired viewer, then resume MetalFX/wgpu interoperability."
 evidence: "EXPERIMENT.md"
 ---
 
@@ -36,9 +36,12 @@ On 2026-11-26 this branch was merged with official main. The installed 0.9.13
 viewer reproduces a completely black image offline with ray tracing off,
 while the independent MetalFX probe still passes. See the
 [synchronization and diagnostic record](UPDATE-2026-11-26.md). Rust 1.100.0,
-PowerShell and `gh` are now installed; `gh` is not authenticated. Testing the
-updated viewer and full platform checks remain pending, with the local macOS
-build exception requested under AGENTS.md. No FSR benchmark is claimed.
+PowerShell and `gh` are now installed; `gh` is not authenticated. The human
+has authorized local Mac development in the fork rules. The subsequent
+[terrain shader repair](REPAIR-2026-11-26.md) follows upstream #4945 and
+passes the full local checks. The same-binary comparison is black with the
+original shader and renders normally with the correction, without compiler
+errors. Human session acceptance remains pending. No FSR benchmark is claimed.
 
 ## Outcome
 

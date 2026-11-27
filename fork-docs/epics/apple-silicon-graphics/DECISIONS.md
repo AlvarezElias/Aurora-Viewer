@@ -10,6 +10,8 @@
 | 2026-11-23 | Store an English epic and GFX task folders in the personal fork, on a branch from `develop`, then integrate the documentation into `develop` | Explicit documentation/integration request; no upstream PR |
 | 2026-11-23 | Prepare GFX-001 as the first implementation handoff | Planning sequence; all renderer tasks remain not started |
 | 2026-11-23 | Start GFX-001 in its own branch from personal `develop` | Explicit human request; native-only probe first, wgpu integration and acceptance still pending |
+| 2026-11-26 | Permit local Mac development and disable fork Nightly beta publication | Explicit human request; pinned Rust/build gate retained, CI complementary |
+| 2026-11-26 | Apply the proposed terrain shader control-flow repair from upstream #4945 locally | Same-binary M3 Max comparison restores rendering; MetalFX integration and human session acceptance remain separate gates |
 
 The original conversation placed particular value on generative changes to
 lighting, skin and materials. Starting with GFX-001 provides a bounded native
