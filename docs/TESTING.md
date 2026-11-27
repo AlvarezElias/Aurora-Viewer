@@ -1170,6 +1170,10 @@ Several frames separated by commas (`2500,2600`) save one file each,
 `<file>-<frame>.png`. The frames-per-second cap in the background ("Limit
 when unfocused") is ignored during a screenshot.
 
+`AURORA_CAPTURE_EXIT` is enabled by presence, including a value of `0`. Omit
+the variable entirely to keep a captured demo open for human validation;
+with several capture frames, automatic exit follows the last one.
+
 ## Camera, movement and pointer
 
 | Variable | Effect |

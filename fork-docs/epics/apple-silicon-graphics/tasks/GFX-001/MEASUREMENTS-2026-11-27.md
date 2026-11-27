@@ -164,7 +164,8 @@ API-validation passes.
 A separate uncapped demo was then launched for the human, with Preferences
 visible and no profiler. It captures frames 700 and 2500, continues reporting
 184 world draws with animated particles afterward, and shows readable native
-controls. That is a liveness observation, not a replacement matched benchmark
+controls. Human-led launches omit `AURORA_CAPTURE_EXIT` entirely: even `0`
+enables automatic exit by presence. That is a liveness observation, not a replacement matched benchmark
 or human acceptance. A controlled visible-window replay is still needed to
 isolate the rejected sample's skip condition.
 
