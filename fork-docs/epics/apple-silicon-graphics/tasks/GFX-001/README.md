@@ -5,7 +5,7 @@ area: "Reconstruction"
 stage: "prototype"
 interest: "High"
 researched: "2026-11-22"
-updated: "2026-11-26"
+updated: "2026-11-27"
 summary: "Native support and four-frame MetalFX smoke pass on M3 Max; Aurora/wgpu integration pending."
 next_step: "Obtain human acceptance of the repaired viewer, then resume MetalFX/wgpu interoperability."
 evidence: "EXPERIMENT.md"
@@ -41,7 +41,10 @@ has authorized local Mac development in the fork rules. The subsequent
 [terrain shader repair](REPAIR-2026-11-26.md) follows upstream #4945 and
 passes the full local checks. The same-binary comparison is black with the
 original shader and renders normally with the correction, without compiler
-errors. Human session acceptance remains pending. No FSR benchmark is claimed.
+errors. The human selected this tested main-based build instead of a separate
+0.9.13 backport; it was packaged and installed locally on 2026-11-27 (see
+the repair record). Human session acceptance remains pending. No FSR benchmark
+is claimed.
 
 ## Outcome
 
