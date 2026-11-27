@@ -6,9 +6,9 @@ stage: "prototype"
 interest: "High"
 researched: "2026-11-22"
 updated: "2026-11-27"
-summary: "Native and wgpu/MetalFX round-trip prototypes pass on M3 Max; viewer integration pending."
-next_step: "Integrate reconstruction with verified motion/jitter and same-queue frame splits; obtain viewer acceptance."
-evidence: "INTEROP-2026-11-27.md"
+summary: "Native viewer path and controls implemented; local checks pass, final replay/measurements and human acceptance pending."
+next_step: "Finish matched measurements, then obtain human acceptance."
+evidence: "RENDERER-2026-11-27.md"
 ---
 
 # GFX-001: Native MetalFX temporal reconstruction
@@ -19,7 +19,7 @@ evidence: "INTEROP-2026-11-27.md"
 | --- | --- |
 | Target | M3 Max, with runtime OS/device support checks |
 | Dependencies | Native texture/command interoperability and existing FSR/TAA inputs |
-| Evidence | [Native probe](EXPERIMENT.md) and [wgpu round trip](INTEROP-2026-11-27.md) pass; viewer integration, performance and human validation pending |
+| Evidence | [Viewer implementation and local validation](RENDERER-2026-11-27.md); final replay, measurements and human acceptance pending |
 
 ## Current implementation slice
 
@@ -51,6 +51,16 @@ eight synthetic frames with Metal API validation and a negative control.
 The pinned wgpu forbids mixed raw/wgpu encoders: a production path must split
 the frame into ordered producer, native and consumer buffers on one queue.
 This gate adds no viewer mode and does not validate motion/jitter or quality.
+
+The [viewer slice](RENDERER-2026-11-27.md) now implements GPU preparation,
+same-queue submission, completion ownership, alpha/depth resolve and native
+Preferences controls. Full local checks pass (12,673 tests); the initial
+fourteen-case final offline API matrix passes, including teleport, matched
+FSR water, HUD/DoF and a saved photo. Image review found extra stair-stepping and the jitter sign was
+corrected against Apple's coordinate mapping; final edges are smoother.
+The human resolved the startup Keychain prompt; measurements
+are in progress. Human acceptance remains pending, so this task is not complete
+and GFX-002 has not started.
 
 ## Outcome
 
@@ -93,7 +103,7 @@ architecture, notices or testing documentation in the implementation change.
 ## Acceptance checklist
 
 - [ ] Device support and initialization/refusal/fallback behaviour recorded.
-- [ ] No production per-frame CPU image readback or synchronous GPU wait.
+- [x] No production per-frame CPU image readback or synchronous GPU wait added by reconstruction.
 - [ ] Native, FSR 3.1 and MetalFX compared at equal internal/output sizes.
 - [ ] GPU cost, memory and frame-time variation measured on the M3 Max.
 - [ ] Motion, disocclusion, animated textures and reactive effects checked.

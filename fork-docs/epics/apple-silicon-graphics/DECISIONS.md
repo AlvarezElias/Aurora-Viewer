@@ -83,3 +83,10 @@ and in its task folder, keeping the history visible.
   Use separate ordered wgpu/raw/wgpu buffers: the pinned encoder API forbids
   mixing. Viewer integration, equivalent FSR comparisons and human acceptance
   remain pending; no production mode or dependency was added.
+
+- **2026-11-27 viewer slice:** [native renderer implementation](tasks/GFX-001/RENDERER-2026-11-27.md)
+  and Preferences controls are present on the task branch. Existing AA defaults
+  and invalid-profile fallback are preserved. Full local checks pass; fresh
+  fourteen-case replay after a jitter-sign correction passes. The human resolved
+  the existing Keychain startup request. Do not mark GFX-001
+  complete or start GFX-002 from a prototype/check result alone.

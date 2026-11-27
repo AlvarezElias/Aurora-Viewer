@@ -16814,3 +16814,9 @@ phototools-director-lens = L'objectif du Réalisateur est affiché tant que sa f
 phototools-view-angle-viewfinder = Le viseur gère l'angle de vue : le vôtre revient à sa fermeture.
 ui-options-dof-show-focus-point = Afficher le point de mise au point
 ui-options-dof-show-focus-point-help = Une petite croix sur le point où l'objectif fait la mise au point : jaune quand il est libre, rouge quand il est verrouillé.
+
+# Native temporal reconstruction (macOS)
+ui-options-metalfx = MetalFX temporel
+ui-options-metalfx-note = Reconstruction temporelle native sur macOS. FSR 3.1 prend le relais si l’initialisation est indisponible. Le mode fixe la résolution du monde ; les HUD et l’interface gardent celle de la fenêtre.
+ui-options-reconstruction-mode = Mode de reconstruction
+ui-options-metalfx-sharpness-note = Pour MetalFX, réglez Netteté dans Couleur et netteté.

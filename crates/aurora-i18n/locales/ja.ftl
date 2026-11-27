@@ -16624,3 +16624,9 @@ phototools-director-lens = ディレクターのウィンドウが開いてい�
 phototools-view-angle-viewfinder = 視野角はファインダーが管理しています。ファインダーを閉じると元の値に戻ります。
 ui-options-dof-show-focus-point = フォーカス点を表示
 ui-options-dof-show-focus-point-help = レンズがピントを合わせている点に小さな十字を表示します。自由なときは黄色、ロック中は赤です。
+
+# Native temporal reconstruction (macOS)
+ui-options-metalfx = MetalFX 時間的再構成
+ui-options-metalfx-note = macOS のネイティブ時間的再構成です。初期化できない場合は FSR 3.1 を使用します。モードでワールドの解像度を設定し、HUD とインターフェイスはウィンドウの解像度を維持します。
+ui-options-reconstruction-mode = 再構成モード
+ui-options-metalfx-sharpness-note = MetalFX のシャープネスは「色とシャープネス」で調整してください。

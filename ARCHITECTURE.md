@@ -5497,3 +5497,17 @@ than disappearing; cards have a dynamically sized instance buffer.
 `build/linking.rs` follows LLSelectMgr::enableLinkObjects / linkObjects: full selection properties and effective rights are checked before sending, with permanent-object, region, owner, RLVa and animated-mesh limits shared by both layouts and the object menu. Scene mesh-header estimates are refreshed before editor input. `aurora-net::build::link_batches` retains the root in every 254-object packet; confirmation accounts for later batches preceding earlier children. OpenRegionInfo supplies the region link limit; SimulatorFeatures supplies the animated-object triangle budget.
 
 `imports/attachments.rs` keeps private texture/material preview bindings on inventory attachment identities across re-rez; child geometry and transforms disambiguate parts independently of arrival order. The saved library order drives the texture picker's newest-first sort.
+
+## Native MetalFX reconstruction (personal fork)
+
+`aurora-render/src/metalfx.rs` and `shaders/metalfx.wgsl` prepare private
+HDR color, previous-minus-current motion, reverse-Z depth, fixed exposure
+and a conservative reactive mask for the native temporal scaler. AA mode 8
+uses the existing quality ratios, with FSR fallback when initialization is
+refused. The renderer submits prepare/native buffers between scene and post
+buffers on its original queue. Completion leases preserve native history
+through asynchronous GPU work and target replacement; no synchronous GPU
+wait or CPU pixel readback runs in the production path. A resolve preserves
+Aurora's current alpha (glow/cutout) and display-resolution depth before
+postprocessing; HUDs and interface are composed afterward. Integration is
+under local validation; benchmarks and human acceptance remain pending.

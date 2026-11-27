@@ -1751,8 +1751,8 @@ pub struct Settings {
     /// less lets the light through. Works with or without soft shadows.
     pub shadow_intensity: f32,
     /// 0 none, 1 FXAA, 2 MSAA 2x, 3 MSAA 4x, 4 MSAA 8x, 5 TAA, 6 SMAA (the
-    /// default, RenderFSAAType 2 of Firestorm's High to Ultra levels in
-    /// featuretable.txt), 7 AMD FSR 3.1 (beyond the Legacy Viewer)
+    /// default, RenderFSAAType 2 of the Legacy Viewer's High to Ultra levels in
+    /// featuretable.txt), 7 AMD FSR 3.1, 8 native MetalFX (FSR fallback).
     pub antialiasing: u8,
     /// Order of the blended faces (scene/blend_order.rs): 0 sorted object
     /// by object as the Legacy Viewer (the Potato and Low levels), 1 to 4
@@ -1763,7 +1763,7 @@ pub struct Settings {
     /// (aurora-render oit_stochastic.rs), an estimate of that order from 8
     /// random samples per pixel, under MSAA too.
     pub blend_order: u8,
-    /// With FSR, its quality mode: 0 native AA, 1 quality (the default),
+    /// Reconstruction quality (FSR or MetalFX): 0 native AA, 1 quality (the default),
     /// 2 balanced, 3 performance, 4 ultra performance.
     pub fsr_quality: u8,
     /// With FSR, its sharpening (RCAS) in percent; 0 turns it off.
@@ -3911,7 +3911,10 @@ impl Settings {
         self.projector_shadow_limit = self
             .projector_shadow_limit
             .clamp(1, aurora_render::projector_shadows::MAX_PROJECTOR_SHADOWS as u8);
-        self.antialiasing = self.antialiasing.min(7);
+        // Keep the previous invalid-value fallback; only an explicit 8 requests MetalFX.
+        if self.antialiasing > 8 {
+            self.antialiasing = 7;
+        }
         if self.blend_order > crate::graphics_presets::BLEND_ORDER_STOCHASTIC {
             self.blend_order = crate::graphics_presets::BLEND_ORDER_FULL;
         }
@@ -4250,13 +4253,20 @@ impl Settings {
                 3 => AntiAliasing::Msaa(4),
                 4 => AntiAliasing::Msaa(8),
                 5 => AntiAliasing::Taa,
-                7 => AntiAliasing::Fsr(match self.fsr_quality {
-                    0 => FsrQuality::NativeAa,
-                    1 => FsrQuality::Quality,
-                    2 => FsrQuality::Balanced,
-                    3 => FsrQuality::Performance,
-                    _ => FsrQuality::UltraPerformance,
-                }),
+                7 | 8 => {
+                    let quality = match self.fsr_quality {
+                        0 => FsrQuality::NativeAa,
+                        1 => FsrQuality::Quality,
+                        2 => FsrQuality::Balanced,
+                        3 => FsrQuality::Performance,
+                        _ => FsrQuality::UltraPerformance,
+                    };
+                    if self.antialiasing == 8 {
+                        AntiAliasing::MetalFx(quality)
+                    } else {
+                        AntiAliasing::Fsr(quality)
+                    }
+                }
                 _ => AntiAliasing::Smaa,
             },
             fsr_sharpness: (self.fsr_sharpness > 0).then(|| self.fsr_sharpness.min(100) as f32 / 100.0),
@@ -6303,6 +6313,25 @@ mod tests {
 
         assert!(loaded.window_fullscreen);
         let _ = std::fs::remove_dir_all(path.parent().expect("settings directory"));
+    }
+
+    #[test]
+    fn native_reconstruction_is_opt_in_and_keeps_the_quality_mode() {
+        use aurora_render::{AntiAliasing, FsrQuality};
+        let mut settings = Settings::default();
+        assert_eq!(settings.render_settings().aa, AntiAliasing::Smaa);
+        settings.antialiasing = 8;
+        settings.fsr_quality = 3;
+        let settings = settings.sanitized();
+        assert_eq!(settings.render_settings().aa, AntiAliasing::MetalFx(FsrQuality::Performance));
+        let mut fallback = settings;
+        fallback.antialiasing = 7;
+        assert_eq!(fallback.render_settings().aa, AntiAliasing::Fsr(FsrQuality::Performance));
+        fallback.antialiasing = u8::MAX;
+        assert_eq!(
+            fallback.sanitized().render_settings().aa,
+            AntiAliasing::Fsr(FsrQuality::Performance)
+        );
     }
 
     #[test]

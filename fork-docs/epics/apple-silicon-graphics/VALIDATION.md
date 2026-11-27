@@ -9,8 +9,11 @@ experiment](tasks/GFX-001/EXPERIMENT.md) are available. That standalone probe
 passed on the M3 Max under Metal API validation. The subsequent
 [wgpu round-trip experiment](tasks/GFX-001/INTEROP-2026-11-27.md) also passes
 under validation with a negative control, establishing bounded synthetic
-interoperability. Aurora image quality and M3 Max performance comparisons
-remain pending. The separate terrain repair has offline demo captures; those
+interoperability. The [viewer implementation](tasks/GFX-001/RENDERER-2026-11-27.md) now has
+passing local checks and a final fourteen-case offline API matrix. Image review
+identified extra native edge stair-stepping; a jitter-sign correction improves
+the examined motion/switch edges. The human resolved the startup Keychain prompt. Full image acceptance and M3 Max
+performance comparisons remain pending. The separate terrain repair has offline demo captures; those
 are not MetalFX image-quality evidence. There are no model outputs or human
 acceptance records for MetalFX.
 Documentation checks must not be reported as renderer tests.

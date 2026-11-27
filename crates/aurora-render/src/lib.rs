@@ -49,6 +49,8 @@ pub mod light_tiles;
 pub mod look_thumbs;
 pub mod looks;
 pub mod main_thread;
+#[cfg(target_os = "macos")]
+mod metalfx;
 mod motion_debug;
 mod motion_history;
 mod occlusion;
@@ -1256,5 +1258,10 @@ fn probe(@builtin(global_invocation_id) id:vec3<u32>) {{
     #[test]
     fn taa_shader_is_valid() {
         validate(include_str!("shaders/taa.wgsl"));
+    }
+
+    #[test]
+    fn metalfx_shader_is_valid() {
+        validate(include_str!("shaders/metalfx.wgsl"));
     }
 }

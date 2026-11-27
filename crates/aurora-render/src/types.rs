@@ -1161,6 +1161,8 @@ pub enum AntiAliasing {
     /// AMD FidelityFX Super Resolution 3.1 (fsr.rs) in the place of TAA,
     /// the world drawn at the size of its quality mode.
     Fsr(FsrQuality),
+    /// Native MetalFX temporal reconstruction on macOS, FSR fallback elsewhere.
+    MetalFx(FsrQuality),
 }
 
 /// FSR's quality modes (FfxFsr3UpscalerQualityMode): how much smaller than
@@ -1186,6 +1188,16 @@ impl FsrQuality {
             FsrQuality::Performance => 2.0,
             FsrQuality::UltraPerformance => 3.0,
         }
+    }
+
+    /// Round upward for MetalFX: flooring an odd window at the maximum scale
+    /// would exceed the device's supported ratio (for example 961 / 320 > 3).
+    pub(crate) fn native_render_size(self, display: (u32, u32)) -> (u32, u32) {
+        let ratio = self.ratio();
+        (
+            ((display.0 as f32 / ratio).ceil() as u32).max(1),
+            ((display.1 as f32 / ratio).ceil() as u32).max(1),
+        )
     }
 }
 

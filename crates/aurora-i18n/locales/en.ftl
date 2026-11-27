@@ -16808,3 +16808,9 @@ phototools-director-lens = The Director's lens is shown while its window is open
 phototools-view-angle-viewfinder = The viewfinder owns the view angle: yours comes back when it closes.
 ui-options-dof-show-focus-point = Show focus point
 ui-options-dof-show-focus-point-help = A small crosshair on the point the lens focuses on: yellow when it is free, red when it is locked.
+
+# Native temporal reconstruction (macOS)
+ui-options-metalfx = MetalFX temporal
+ui-options-metalfx-note = Native temporal reconstruction on macOS. FSR 3.1 is used if initialization is unavailable. The mode sets the world resolution; HUDs and interface stay at the window resolution.
+ui-options-reconstruction-mode = Reconstruction mode
+ui-options-metalfx-sharpness-note = Use Sharpness under Color and sharpness for MetalFX.

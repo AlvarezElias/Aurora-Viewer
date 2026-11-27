@@ -33,6 +33,14 @@ does not prove wgpu interoperability, temporal image quality or a speedup over
 FSR. See the personal
 [experiment record](../fork-docs/epics/apple-silicon-graphics/tasks/GFX-001/EXPERIMENT.md).
 
+**Personal-fork renderer integration (GFX-001, under validation):**
+`AURORA_AA=8` requests native MetalFX on macOS with quality ratios selected by
+`AURORA_FSR_QUALITY=0..4`; unsupported initialization falls back to FSR 3.1.
+`AURORA_METALFX_DISABLE=1` simulates refusal for this launch. All other AA
+modes keep their existing implementation. Native reconstruction runs before
+postprocessing; current-frame alpha, HUDs and UI retain their normal paths.
+Use offline demo captures at matching input/output dimensions for comparison.
+
 **Personal-fork wgpu/MetalFX round trip (macOS 13+, GFX-001):** run
 `env MTL_DEBUG_LAYER=1 cargo run --locked -p aurora-render --example metalfx_interop -- smoke`
 from the task worktree. This opt-in executable runs eight synthetic frames
@@ -219,6 +227,7 @@ Actual grid login and teleporting are performed by the human.
 | `AURORA_TEST_NEUTRAL_POSE=1` | Local neutral-pose comparison in the online or demo Hover Height floater |
 | `AURORA_LOG_NAME=<name>` | Name of the log file |
 | `AURORA_EMOJI_FONT=<path>` | Uses another emoji font than the built-in one (PNG bitmaps: CBDT or sbix) |
+| `AURORA_METALFX_DISABLE=1` | Refuse native MetalFX for this launch; test the FSR fallback |
 | `AURORA_MAX_AVATARS`, `AURORA_MAX_COMPLEXITY`, `AURORA_AA`, `AURORA_SHADOWS`, `AURORA_PROJECTOR_SHADOWS` | Override these settings |
 | `AURORA_BLEND_ORDER=<0..5>` | Override the order of transparent surfaces: 0 sorted (Standard), 1 to 4 exact, from fast to full, 5 stochastic |
 | `AURORA_LOCAL_LIGHTS=0..64` | Overrides "Maximum nearby lights" (Graphics › Light) |
@@ -412,7 +421,8 @@ dark, and in Preferences › Graphics › Image the tone mapping, its mix and
 the sharpness are greyed (the exposure too, under Light).
 
 `AURORA_AA`: 0 none, 1 FXAA, 2 to 4 MSAA 2x / 4x / 8x, 5 TAA, 6 SMAA, 7 AMD
-FSR 3.1 (its mode from `AURORA_FSR_QUALITY`, see below). Without
+FSR 3.1 (its mode from `AURORA_FSR_QUALITY`, see below), 8 native MetalFX
+with the same quality ratios and FSR fallback. Without
 it, the demo keeps the setting saved in its profile: 6 (SMAA) for a new
 profile, 3 (MSAA 4x) for a profile created when that was the default. MSAA
 has its own multisampled depth, filled by its own prepass (terrain and
@@ -422,6 +432,15 @@ to the vertex shaders or to the passes is therefore checked with both,
 `AURORA_AA=3` and `AURORA_AA=6`: it is with the second that the terrain let
 the sky show through in patches
 (`AURORA_DEMO_POS="60,128"`, `AURORA_DEMO_ALTITUDE=86`).
+
+**Native reconstruction switch regression (personal fork):** with `AURORA_AA=8`,
+`AURORA_DEMO_AA_SWITCH=600:7,750:8,900:5,1050:8` exercises FSR, native
+MetalFX, TAA and native MetalFX again through the real settings path. Native
+history is recreated at method/size changes. Modes 0 through 8 are accepted.
+An odd window with `AURORA_FSR_QUALITY=4` checks the native maximum scale:
+input dimensions round up so the real ratio never exceeds 3.
+`AURORA_METALFX_DISABLE=1` forces initialization refusal for the launch, so
+the native choice must log the refusal and render through FSR 3.1.
 
 `AURORA_BLEND_ORDER`: the setting Preferences › Graphics › Image ›
 Transparency, "Order of transparent surfaces" (a list of Standard, Exact

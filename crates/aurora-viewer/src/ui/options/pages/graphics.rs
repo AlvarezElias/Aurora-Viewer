@@ -352,7 +352,7 @@ fn frames_per_second(cx: &mut Cx) {
     use aurora_i18n::tr;
     cx.group(tr!("ui-options-frames-per-second"), |cx| {
         // FSR's mode sets the world's size in their place
-        let fsr = cx.s.antialiasing == 7;
+        let fsr = matches!(cx.s.antialiasing, 7 | 8);
         cx.greyed(fsr);
         cx.toggle(
             tr!("ui-options-render-scale-auto"),
@@ -1096,20 +1096,26 @@ fn reflections_and_water(cx: &mut Cx) {
 fn image(cx: &mut Cx) {
     use aurora_i18n::tr;
     cx.group(tr!("ui-options-anti-aliasing"), |cx| {
+        let mut methods = vec![
+            (0, tr!("common-none")),
+            (1, "FXAA"),
+            (2, "MSAA 2×"),
+            (3, "MSAA 4×"),
+            (4, "MSAA 8×"),
+            (5, "TAA"),
+            (6, "SMAA"),
+            (7, "FSR 3.1"),
+        ];
+        // Preserve a saved native choice on another platform, where the
+        // renderer uses FSR, without advertising it to new non-Mac profiles.
+        if cfg!(target_os = "macos") || cx.s.antialiasing == 8 {
+            methods.push((8, tr!("ui-options-metalfx")));
+        }
         cx.combo(
             tr!("ui-options-anti-aliasing"),
             tr!("ui-options-msaa-sharp-but-costly-fxaa-lightweight-smaa-lightweight-and"),
             &field!(antialiasing),
-            &[
-                (0, tr!("common-none")),
-                (1, "FXAA"),
-                (2, "MSAA 2×"),
-                (3, "MSAA 4×"),
-                (4, "MSAA 8×"),
-                (5, "TAA"),
-                (6, "SMAA"),
-                (7, "FSR 3.1"),
-            ],
+            &methods,
         );
         cx.toggle(
             tr!("ui-options-specular-aa"),
@@ -1136,13 +1142,21 @@ fn image(cx: &mut Cx) {
             |ui, s| blend_order_choice(ui, &p, &mut s.blend_order),
         );
     });
-    // FSR's own settings (aurora_render fsr.rs), greyed under another
-    // anti-aliasing
-    cx.group(tr!("ui-options-fsr"), |cx| {
-        cx.note(tr!("ui-options-fsr-note"));
-        cx.greyed(cx.s.antialiasing != 7);
+    // Reconstruction quality is shared; sharpening belongs to each method.
+    let native = cx.s.antialiasing == 8;
+    cx.group(if native { tr!("ui-options-metalfx") } else { tr!("ui-options-fsr") }, |cx| {
+        cx.note(if native {
+            tr!("ui-options-metalfx-note")
+        } else {
+            tr!("ui-options-fsr-note")
+        });
+        cx.greyed(!matches!(cx.s.antialiasing, 7 | 8));
         cx.combo(
-            tr!("ui-options-fsr-quality"),
+            if native {
+                tr!("ui-options-reconstruction-mode")
+            } else {
+                tr!("ui-options-fsr-quality")
+            },
             tr!("ui-options-fsr-quality-help"),
             &field!(fsr_quality),
             &[
@@ -1153,13 +1167,17 @@ fn image(cx: &mut Cx) {
                 (4, tr!("ui-options-fsr-ultra-performance")),
             ],
         );
-        cx.slider(
-            tr!("ui-options-fsr-sharpness"),
-            tr!("ui-options-fsr-sharpness-help"),
-            &field!(fsr_sharpness),
-            0..=100,
-            "%",
-        );
+        if native {
+            cx.note(tr!("ui-options-metalfx-sharpness-note"));
+        } else {
+            cx.slider(
+                tr!("ui-options-fsr-sharpness"),
+                tr!("ui-options-fsr-sharpness-help"),
+                &field!(fsr_sharpness),
+                0..=100,
+                "%",
+            );
+        }
     });
     cx.group(tr!("ui-options-color-and-sharpness"), |cx| {
         // "HDR and Emissive" (RenderDisableVintageMode): off, the tone
