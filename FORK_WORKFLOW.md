@@ -71,6 +71,36 @@ verified backup. Do not restore personal changes onto the mirror `main` by
 default. A worktree with another agent's pending edits is not an integration
 workspace.
 
+## Local builds and personal versions
+
+Human decision of 2026-11-26: local macOS compilation, Clippy, workspace
+tests and offline demo debugging are authorized for this personal fork.
+AGENTS.md's GitHub-only macOS paragraph describes the upstream team's Windows
+machines and does not restrict this Mac. Do not ask again for a local-build
+exception during ordinary authorized development. CI still checks other
+platforms and complements local tests; a passing CI screenshot does not
+replace checking the image and compiler diagnostics on the affected Mac.
+
+Use the pinned Rust version, the task's default `target/`, the default dev
+profile and the repository's build gate. For managed worktrees outside the
+project's parent directory, ensure Cargo reads the script-generated shared
+build configuration; do not replace its wrapper or create independent build
+slots. Run the appropriate local checks and inspect offline captures. Keep
+the shared viewer settings intact and use process-only test options.
+
+Personal versions are built and installed locally when the human requests
+one. Compiling or testing does not authorize replacing the installed app,
+publishing a release, creating a version tag or pushing a branch. Human
+validation and any later upstream PR keep their existing gates.
+
+The fork's GitHub Actions **Nightly** workflow is disabled in repository
+settings: no scheduled beta tags, pre-releases or beta pruning are wanted.
+Keep upstream's workflow source in the clean mirror so synchronization stays
+fast-forwardable; the disabled workflow setting survives bringing in upstream
+files. Do not re-enable Nightly or dispatch a beta workflow unless the human
+explicitly requests it. Keep CI available; other workflows are outside this
+change. No credentials or signing keys are needed for local demo debugging.
+
 ## Where to record information
 
 - This file holds the fork's working rules. Keep the startup link in
