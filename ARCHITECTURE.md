@@ -1,5 +1,15 @@
 # Aurora Viewer architecture
 
+`aurora-render/examples/ssil_study.rs` is the headless GFX-003 source-signal
+experiment. Its synthetic visibility pass (`ssil_study.wgsl`) draws the
+bounce fixture's floor, coloured walls and box into frozen depth, normal
+and radiance textures. The production GTAO shader's `indirect_light` helper
+then supplies the unchanged fixed-phase viewer estimator and independent
+high-sample references. The example also runs the production edge-aware
+light filter, checks the original shader against the extracted estimator,
+and exports local HDR/image data. It reads no grid assets or shared settings
+and adds no viewer mode or neural denoiser. See `docs/TESTING.md`.
+
 `imports::ImageSizeLimit` separates a draft's Default/1024/2048 choice from
 the shared persisted image limit beside Import. Effective options feed previews,
 quotes, deduplication and encoding; changing the general limit updates inherited

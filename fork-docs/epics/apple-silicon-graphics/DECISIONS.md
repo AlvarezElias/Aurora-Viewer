@@ -9,6 +9,9 @@
 | 2026-11-22 | Preserve native MetalFX and experimental generative research as separate tracks | Research; no runtime implementation or local measurements |
 | 2026-11-23 | Store an English epic and GFX task folders in the personal fork, on a branch from `develop`, then integrate the documentation into `develop` | Explicit documentation/integration request; no upstream PR |
 | 2026-11-23 | Prepare GFX-001 as the first implementation handoff | Planning sequence; all renderer tasks remain not started |
+| 2026-11-27 | Select existing GTAO SSIL and its offline bounce fixture for the independent GFX-003 study | Source selection and buffer audit only; [bounded experiment gates](tasks/GFX-003/SOURCE-STUDY-2026-11-27.md), no renderer integration or native execution |
+| 2026-11-28 | Order the next GFX-003 experiment around raw/filter/reference evidence before native integration | [Continuation recommendation](tasks/GFX-003/CONTINUATION-2026-11-28.md); current request continues research/documentation, no prototype or benefit claimed; GFX-004 remains independent |
+| 2026-11-28 | Execute the bounded SSIL source-signal prototype after the human requested continuation | [GPU experiment](tasks/GFX-003/EXPERIMENT-2026-11-28.md): fixed-input controls and converged reference passed on M3 Max, residual grain observed; no native denoising, broad integration or human acceptance; unchanged workspace controls errors remain visible |
 
 The original conversation placed particular value on generative changes to
 lighting, skin and materials. Starting with GFX-001 provides a bounded native
@@ -49,7 +52,11 @@ that generative effect or that GFX-004 has become unnecessary.
    server data, and do not introduce viewer-specific signalling.
 7. **Contributor overlap:** check current fork/upstream issues, PRs and work
    ownership before starting code. The documentation transfer did not verify
-   that inventory because `gh` was unavailable.
+   that inventory because `gh` was unavailable. GFX-003's targeted inventory
+   was checked on 2026-11-28 with working CLI access: see the
+   [continuation record](tasks/GFX-003/CONTINUATION-2026-11-28.md), including
+   the adjacent open Ray Reconstruction proposal. Recheck before code; these
+   searches do not establish exclusive ownership or a general lack of overlap.
 
 Recording a question is not a decision to implement its most permissive
 answer. A later task records the chosen option, evidence and validation here

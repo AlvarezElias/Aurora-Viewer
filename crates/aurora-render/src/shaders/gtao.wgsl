@@ -644,11 +644,12 @@ fn previous_radiance(p: vec3<f32>) -> vec4<f32> {
 // first, so turning the light on does not change them (the bitmask's own
 // visibility, with thin things occluding only what they cover, was softer
 // in the corners and contacts than GTAO's).
-@compute @workgroup_size(8, 8)
-fn main_bitmask(@builtin(global_invocation_id) id: vec3<u32>) {
+// The same estimator is used by the offline SSIL study with independent
+// sample phases; the viewer keeps its original fixed phase and quality.
+fn indirect_light(id: vec2<u32>, slice_count: f32, steps_per_slice: f32, phase: vec2<f32>) -> vec4<f32> {
     let size = target_size();
     if (f32(id.x) >= size.x || f32(id.y) >= size.y) {
-        return;
+        return vec4<f32>(0.0);
     }
     let px = vec2<i32>(id.xy);
     let pixel = vec2<f32>(1.0) / size;
@@ -661,8 +662,7 @@ fn main_bitmask(@builtin(global_invocation_id) id: vec3<u32>) {
     let zb = depth0(px + vec2<i32>(0, 1));
     let edges = calculate_edges(zc, zl, zr, zt, zb);
     if (zc >= FAR * 0.5) {
-        textureStore(il_out, px, vec4<f32>(0.0));
-        return;
+        return vec4<f32>(0.0);
     }
     let z = zc * 0.99999;
     let centre = view_position(uv, z);
@@ -672,10 +672,7 @@ fn main_bitmask(@builtin(global_invocation_id) id: vec3<u32>) {
     let thickness = g.il.x;
     let radius = g.il.y;
     let sample_distribution_power = g.radius.z;
-    let slice_count = g.quality.z;
-    let steps_per_slice = g.quality.w;
-    // (the light is not accumulated: its noise stays the same every frame)
-    let noise = pixel_noise(id.xy, 0u);
+    let noise = fract(pixel_noise(id, 0u) + phase);
     let pixel_view_size = z * 2.0 / (g.proj.x * size.x);
     let screen_radius = radius / pixel_view_size;
     let min_s = 1.3 / screen_radius;
@@ -752,7 +749,16 @@ fn main_bitmask(@builtin(global_invocation_id) id: vec3<u32>) {
         weight_sum += projected_length;
     }
     light /= max(weight_sum, 1e-4);
-    textureStore(il_out, px, vec4<f32>(light * g.il.z, 1.0));
+    return vec4<f32>(light * g.il.z, 1.0);
+}
+
+@compute @workgroup_size(8, 8)
+fn main_bitmask(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (any(id.xy >= vec2<u32>(target_size()))) {
+        return;
+    }
+    // The light is not accumulated: its noise stays the same every frame.
+    textureStore(il_out, vec2<i32>(id.xy), indirect_light(id.xy, g.quality.z, g.quality.w, vec2<f32>(0.0)));
 }
 
 // ---- 3 ter: the temporal accumulation

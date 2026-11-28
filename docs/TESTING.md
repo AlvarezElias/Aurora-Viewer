@@ -97,6 +97,48 @@ Contents: [Automated windows](#automated-test-windows-on-windows) ·
 [Forced settings and diagnostics](#forced-settings-and-diagnostics) ·
 [Profiling](#profiling) · [Fuzzing](#fuzzing)
 
+## Offline SSIL estimator study
+
+`ssil_study` runs the production screen-space indirect-light estimator and
+its six-pass spatial filter on frozen synthetic inputs, without opening a
+viewer, reading settings/assets or connecting to a grid. From a task's own
+worktree, use the default dev profile and shared build gate:
+
+```sh
+mkdir -p .scratch/gfx-003/run
+git show af30a897d:crates/aurora-render/src/shaders/gtao.wgsl > .scratch/gfx-003/baseline-gtao.wgsl
+cargo run --locked -p aurora-render --example ssil_study -- .scratch/gfx-003/run .scratch/gfx-003/baseline-gtao.wgsl
+```
+
+The second argument is the baseline shader before extraction of the shared
+estimator; record the chosen commit. The experiment requires a GPU adapter
+and fails rather than reporting a skipped GPU run as a success. On macOS,
+`MTL_DEBUG_LAYER=1` enables native API validation for that launch.
+
+The fixed 640 × 360 camera sees a synthetic white floor/box and red/green
+walls matching the geometry of `AURORA_DEMO_BOUNCE`, with simple fixed
+illumination. This is an estimator test, not a capture of Aurora's full
+material/lighting pipeline. All variants reuse exactly the same scene
+radiance, reverse-Z depth, normals, depth mips and AO edges. Outputs are
+`source`, `raw`, `filtered`, `reference64` and `reference128`: linear HDR
+RGB in `.pfm` and identically displayed `.ppm` previews (linear ×4, clamped,
+then sRGB). Do not judge brightness from previews without their HDR data.
+
+The references average 64/128 independent R2 phases, nine slices and three
+steps on each side, at full resolution. The viewer retains its original
+fixed phase, two slices/two steps at quality 1. Passing phases 0..127 into
+the existing `pixel_noise` temporal index would repeat its 64-frame cycle;
+the experiment uses independent offsets to avoid false convergence.
+
+`metrics.json` reports linear RGB RMSE over visible surfaces, excluding
+the background. The reference is accepted only if its 64→128 RMSE is at
+most 10% of the raw→128 RMSE. The executable also requires bit-identical
+raw repeats, zero indirect RGB with zero source radiance, unchanged AO,
+nonzero fixture light and baseline/current-estimator equality on this
+fixture. These checks do not prove correctness on arbitrary materials.
+No neural pass, native denoiser support check, interactive performance or
+human visual acceptance is implied by a successful run.
+
 ## Automated test windows on Windows
 
 For a test without human intervention, add

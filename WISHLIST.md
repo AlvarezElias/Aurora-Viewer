@@ -15,8 +15,12 @@ MetalFX reconstruction alone does not provide it.
 
 The [GFX epic](fork-docs/epics/apple-silicon-graphics/README.md) contains the
 analysis, decisions, shared validation plan and separate GFX-001 through
-GFX-004 folders. GFX-001 is the first prepared implementation task. All four
-remain research only: no prototype, local benchmark or human validation.
+GFX-004 folders. GFX-001 has a separate local experimental branch
+(`feat/gfx-001-metalfx`, `1de8986f7`); the human reported no visible demo
+improvement. GFX-003 now has a tested frozen-input SSIL source-signal
+prototype and buffer study, with no executable neural denoising path.
+GFX-002 and GFX-004 remain
+unstarted; GFX-004 is independent of the SSIL result.
 The epic records the official no-AI product claim and unresolved model-use
 and distribution questions before a runtime feature is chosen.
 

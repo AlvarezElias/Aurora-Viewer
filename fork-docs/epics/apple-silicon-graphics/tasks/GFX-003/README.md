@@ -2,13 +2,13 @@
 id: "GFX-003"
 title: "Neural denoising for lighting"
 area: "Lighting"
-stage: "analysed"
+stage: "prototype"
 interest: "Exploratory"
 researched: "2026-11-22"
-updated: "2026-11-23"
-summary: "Clean noisy lighting or reflection signals after a suitable source effect exists."
-next_step: "Select a bounded source effect and define its noise-free auxiliary buffers."
-evidence: ""
+updated: "2026-11-28"
+summary: "Frozen-input SSIL GPU prototype passes baseline, repeatability, zero-source and AO controls on M3 Max. Visible grain remains after the current filter; no neural denoiser has run."
+next_step: "Probe denoised-scaler device/format/usage support, then prepare verified material guides and composed HDR input; workspace camera-controls build errors remain external."
+evidence: "EXPERIMENT-2026-11-28.md"
 ---
 
 # GFX-003: Neural denoising for lighting
@@ -18,7 +18,34 @@ evidence: ""
 | Field | Value |
 | --- | --- |
 | Dependency | A selected noisy lighting/reflection effect and suitable auxiliary buffers |
-| Evidence | No source-effect prototype, denoiser execution or local comparison |
+| Evidence | [Source-signal GPU prototype, 2026-11-28](EXPERIMENT-2026-11-28.md) and [source/buffer study](SOURCE-STUDY-2026-11-27.md); no neural execution or interactive timing comparison |
+
+## Selected study slice
+
+Use GTAO's existing screen-space indirect light (SSIL), produced by
+`main_bitmask` in `shaders/gtao.wgsl`, with `AURORA_DEMO_BOUNCE=1`.
+The red/green walls and white receiver already provide an offline fixture.
+The [study](SOURCE-STUDY-2026-11-27.md) records the raw RGB source, current
+filter, buffer formats/conventions, missing material auxiliaries, reference
+construction and explicit stop criteria.
+
+The [continuation record, 2026-11-28](CONTINUATION-2026-11-28.md) refreshes
+GitHub overlap, records the SDK inventory, and orders the implementation gates.
+The first slice is diagnostic raw/filter/reference capture; native capability,
+material guides and the denoised comparison follow. The subsequent
+[executable source-signal experiment](EXPERIMENT-2026-11-28.md) now passes on
+the M3 Max, including a Metal API validation repeat. It records clear raw
+grain and residual mottling after the existing filter, a converged reference,
+and unchanged baseline/AO controls. Stage `prototype` refers to this bounded
+source experiment, not a working neural denoiser. GFX-004 remains independent.
+
+This task starts independently from personal `develop` at `af30a897d`.
+GFX-001's local `1de8986f7` is context, not a dependency or a merge base;
+the human reported no visible demo improvement there. GFX-002 is outside
+this study. The only production change factors the existing SSIL estimator
+into a helper with its original viewer phase/quality. The new headless example
+uses that helper and the existing filter; no dependency, shared setting or
+installed app changes.
 
 ## Outcome
 
@@ -42,7 +69,8 @@ be denoised indiscriminately. Review the fork/official product scope in the
 
 ## Acceptance checklist
 
-- [ ] A real source effect, its budget and need for denoising defined.
+- [x] A real source effect and a proposed comparison budget defined by source review.
+- [x] Raw source and current filter inspected on the frozen synthetic fixture; remaining error measured against a converged screen-space reference.
 - [ ] OS/device support and fallback verified.
 - [ ] Auxiliary inputs inspected through debug views.
 - [ ] Low-sample raw, denoised and feasible higher-sample reference compared.
@@ -53,8 +81,10 @@ be denoised indiscriminately. Review the fork/official product scope in the
 ## Decision gate
 
 Continue only if a concrete effect improves the viewer's appearance within
-a viable budget. Until a source effect exists, this remains research rather
-than a ready implementation task.
+a viable budget. The source-signal prototype supports continuing, but native
+auxiliary validation remains a prerequisite for a denoised comparison.
+No neural denoising benefit, complete viewer performance or human acceptance
+is established.
 
 ## Sources
 

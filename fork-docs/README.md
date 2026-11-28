@@ -13,7 +13,7 @@ personal research to the upstream `docs/` wiki catalogue.
 
 | Epic | Research status | Implementation status | Next task |
 | --- | --- | --- | --- |
-| [Apple Silicon graphics](epics/apple-silicon-graphics/README.md) | Initial analysis recorded | No prototype or local measurements | [GFX-001: native MetalFX temporal reconstruction](epics/apple-silicon-graphics/tasks/GFX-001/README.md) |
+| [Apple Silicon graphics](epics/apple-silicon-graphics/README.md) | GFX-003 SSIL source/filter/reference evidence recorded | GFX-001 experimental on its separate local branch; GFX-003 source-signal GPU prototype tested, with no neural denoising result | [GFX-003: native support and material-guide gates](epics/apple-silicon-graphics/tasks/GFX-003/README.md) |
 
 ## Keeping the records useful
 

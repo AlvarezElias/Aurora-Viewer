@@ -6,30 +6,34 @@
 | Target hardware | M3 Max; measure the exact configuration before drawing conclusions |
 | Initial research | 2026-11-22 |
 | Fork documentation | 2026-11-23 |
-| Research maturity | Initial analysis recorded; external claims require rechecking before implementation |
-| Runtime maturity | No prototype, local benchmark or human validation |
-| First implementation task | GFX-001 |
+| Research maturity | GFX-003 SSIL source/buffer study and continuation gates recorded; other external claims require rechecking before implementation |
+| Runtime maturity | GFX-001 is experimental on its separate local branch; GFX-003 has a tested source-signal GPU prototype, with no neural denoising result |
+| Current study | GFX-003; bounded SSIL usefulness check before native integration |
 
 ## Purpose
 
 Investigate native reconstruction and smoother presentation on Apple Silicon,
 alongside experimental changes to the appearance of lighting and materials.
 Generative image enhancement remains the human's main visual interest.
-Start implementation planning with GFX-001, the first numbered task, while
-keeping the other tracks explicit rather than implying that MetalFX supplies
-generative relighting.
+GFX-001 was the first implementation task. The human now selected the
+independent GFX-003 study, with a short source-usefulness gate before a
+native denoising integration. Generative appearance work remains the separate
+GFX-004 track.
 
-This epic records research and a proposed implementation sequence. The
-current request authorizes documentation and personal `develop` integration;
-it does not start the renderer implementation or install third-party models.
+The original epic request authorized documentation and its personal `develop`
+integration. The current GFX-003 continuation records source review and
+experiment gates in its task worktree. The later continuation implements a
+headless SSIL source experiment and shares the existing estimator helper;
+it adds no neural renderer path, installs no model and integrates nothing
+into `develop`.
 
 ## Tasks
 
 | ID | Task | Research | Implementation | Dependency / next gate |
 | --- | --- | --- | --- | --- |
-| [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | Analysed | Not started | Verify device support and GPU interoperability; compare with FSR 3.1 |
+| [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | Local experimental result on separate branch | Local `feat/gfx-001-metalfx`, `1de8986f7`; not imported here | Human reported no visible demo improvement; quality control moved below antialiasing; detailed records remain on that branch |
 | [GFX-002](tasks/GFX-002/README.md) | Native frame interpolation | Analysed | Not started | Reuse GFX-001 input/interoperability work; design UI composition and frame pacing |
-| [GFX-003](tasks/GFX-003/README.md) | Neural denoising for lighting | Analysed | Not started | Select a noisy lighting/reflection effect and define its auxiliary buffers |
+| [GFX-003](tasks/GFX-003/README.md) | Neural denoising for lighting | SSIL source/filter/reference comparison, 2026-11-28 | Source-signal GPU prototype passed on M3 Max; no neural execution | Denoised device/format/usage probe, then material guides and composed-HDR comparison; full workspace build blocked by unchanged controls errors |
 | [GFX-004](tasks/GFX-004/README.md) | Generative image enhancement | Analysed | Not started | Check model conditions and compare offline demo images before considering live integration |
 
 GFX-003 and GFX-004 are distinct research tracks, not automatic successors to
@@ -59,7 +63,8 @@ results measured by another project on another chip.
 ## Scope boundaries
 
 These are personal-fork proposals, not an upstream roadmap or an official
-download feature claim. No assets, models, renderer code, settings, network
-protocols, dependencies or CI configuration are changed by this epic's
-documentation commit. See [the decision log](DECISIONS.md) before moving from
-research to an experimental build.
+download feature claim. GFX-003's source-signal example and small estimator
+extraction remain local and unintegrated; GFX-001's separate experiment does
+not validate a denoiser.
+See [the decision log](DECISIONS.md) before moving from research to an
+experimental build.

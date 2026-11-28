@@ -4,10 +4,22 @@
 
 ## Evidence available now
 
-Only source review and external reports. There are no local MetalFX support
-results, model outputs, M3 Max performance measurements, demo captures or
-human acceptance records for these proposed features. Documentation checks
-must not be reported as renderer tests.
+GFX-003's [frozen-input source experiment](tasks/GFX-003/EXPERIMENT-2026-11-28.md)
+has executed on the M3 Max, including Metal API validation, matched
+raw/filter/reference images and baseline/repeatability/zero-source/AO
+controls. Its synthetic-input scope and error metrics are explicit.
+No native denoiser support query, neural inference, interactive GPU/memory
+benchmark or human acceptance has run. The full workspace build remains
+blocked by existing camera-controls type errors; do not report it green.
+The [source study](tasks/GFX-003/SOURCE-STUDY-2026-11-27.md) and
+[continuation gates](tasks/GFX-003/CONTINUATION-2026-11-28.md) retain the
+earlier research/plan. Documentation checks remain distinct from GPU tests.
+
+GFX-001's local experimental implementation and measurements remain on its
+separate `feat/gfx-001-metalfx` branch at `1de8986f7`. The human reported no
+visible demo improvement; that result is not evidence for GFX-003. GFX-002
+and GFX-004 have not started. This checkout does not import GFX-001's
+implementation or its detailed measurement files.
 
 ## Reproducible experiment record
 
