@@ -17,9 +17,8 @@ The [GFX epic](fork-docs/epics/apple-silicon-graphics/README.md) contains the
 analysis, decisions, shared validation plan and separate GFX-001 through
 GFX-004 folders. GFX-001 has a native viewer path with controls, passing local
 checks and fourteen offline comparisons. Bounded GPU/memory measurements are
-recorded; an overall benefit, the wider visual matrix and human validation
-remain pending.
-GFX-002 through GFX-004 remain research only.
+recorded. The human found no visible improvement in the offline comparison.
+GFX-001 remains experimental and GFX-003 was selected as the next task.
 The epic records the official no-AI product claim and unresolved model-use
 and distribution questions before a runtime feature is chosen.
 

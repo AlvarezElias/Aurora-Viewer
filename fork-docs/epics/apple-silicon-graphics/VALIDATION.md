@@ -16,10 +16,9 @@ the examined motion/switch edges. The human resolved the startup Keychain
 prompt. [Bounded capped measurements](tasks/GFX-001/MEASUREMENTS-2026-11-27.md)
 record actual GPU cost and Metal allocation, without an overall speedup. The
 uncapped native sample contains no complete rendered frames and is rejected.
-Full image acceptance, the skipped-frame audit and useful-benefit decision
-remain pending. The separate terrain repair has offline demo captures; those
-are not MetalFX image-quality evidence. There are no model outputs or human
-acceptance records for MetalFX.
+The human found no visible improvement in the offline comparison. The wider
+visual matrix and skipped-frame audit remain pending if GFX-001 resumes. The separate terrain repair has offline demo captures; those
+are not MetalFX image-quality evidence. There are no model outputs or positive human acceptance records for MetalFX.
 Documentation checks must not be reported as renderer tests.
 
 ## Reproducible experiment record

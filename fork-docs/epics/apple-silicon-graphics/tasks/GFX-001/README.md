@@ -6,8 +6,8 @@ stage: "measured"
 interest: "High"
 researched: "2026-11-22"
 updated: "2026-11-27"
-summary: "Viewer path and fourteen offline cases pass; bounded GPU/memory comparison recorded, overall benefit and human acceptance pending."
-next_step: "Finish human/wider image checks and isolate the rejected uncapped sample; establish the benefit before GFX-002."
+summary: "Viewer path and fourteen offline cases pass; bounded GPU/memory comparison recorded, with no visible improvement reported by the human."
+next_step: "GFX-001 remains experimental. Continue separately with GFX-003 at the human’s request."
 evidence: "MEASUREMENTS-2026-11-27.md"
 ---
 
@@ -62,8 +62,9 @@ The human resolved the startup Keychain prompt. [Measurements](MEASUREMENTS-2026
 now record capped GPU/memory cost, with no overall performance gain established.
 An uncapped native sample is rejected because it has no complete rendered
 frames; a separate human-validation launch continues drawing normally.
-Human acceptance and the wider visual/benefit gates remain pending, so this
-task is not complete and GFX-002 has not started.
+The human found no visible improvement and requested the quality control
+directly below antialiasing. The option remains experimental. GFX-002 remains
+unstarted, and the human selected GFX-003 as the next independent task.
 
 ## Outcome
 

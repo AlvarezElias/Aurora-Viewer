@@ -7,7 +7,7 @@
 | Initial research | 2026-11-22 |
 | Fork documentation | 2026-11-23 |
 | Research maturity | Initial analysis recorded; external claims require rechecking before implementation |
-| Runtime maturity | GFX-001 viewer path measured locally; overall benefit and human validation pending |
+| Runtime maturity | GFX-001 viewer path measured locally; experimental after human comparison |
 | First implementation task | GFX-001 |
 
 ## Purpose
@@ -24,14 +24,14 @@ personal `develop`. On 2026-11-23 the human requested starting GFX-001; its
 native support/encoding and wgpu interoperability probes are recorded. The
 viewer integration and fourteen-case replay pass on the task branch. Bounded
 GPU/memory measurements are recorded, without an overall speedup demonstrated;
-the wider visual matrix and human acceptance remain pending. The other GFX
-tasks remain research only.
+the human reported no visible improvement. GFX-001 remains experimental,
+and GFX-003 is the next independent task at the human's request.
 
 ## Tasks
 
 | ID | Task | Research | Implementation | Dependency / next gate |
 | --- | --- | --- | --- | --- |
-| [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | Analysed | Locally measured; under validation | Resolve uncapped sample, wider visuals and human acceptance |
+| [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | Analysed | Locally measured; experimental | Uncapped sample and wider visual checks pending if resumed |
 | [GFX-002](tasks/GFX-002/README.md) | Native frame interpolation | Analysed | Not started | Reuse GFX-001 input/interoperability work; design UI composition and frame pacing |
 | [GFX-003](tasks/GFX-003/README.md) | Neural denoising for lighting | Analysed | Not started | Select a noisy lighting/reflection effect and define its auxiliary buffers |
 | [GFX-004](tasks/GFX-004/README.md) | Generative image enhancement | Analysed | Not started | Check model conditions and compare offline demo images before considering live integration |

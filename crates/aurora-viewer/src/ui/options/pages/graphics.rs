@@ -1117,6 +1117,25 @@ fn image(cx: &mut Cx) {
             &field!(antialiasing),
             &methods,
         );
+        let native = cx.s.antialiasing == 8;
+        cx.greyed(!matches!(cx.s.antialiasing, 7 | 8));
+        cx.wide().combo(
+            if native {
+                tr!("ui-options-reconstruction-mode")
+            } else {
+                tr!("ui-options-fsr-quality")
+            },
+            tr!("ui-options-fsr-quality-help"),
+            &field!(fsr_quality),
+            &[
+                (0, tr!("ui-options-fsr-native-aa")),
+                (1, tr!("ui-options-fsr-quality-mode")),
+                (2, tr!("ui-options-fsr-balanced")),
+                (3, tr!("ui-options-fsr-performance")),
+                (4, tr!("ui-options-fsr-ultra-performance")),
+            ],
+        );
+        cx.greyed(false);
         cx.toggle(
             tr!("ui-options-specular-aa"),
             tr!("ui-options-specular-aa-help"),
@@ -1151,22 +1170,6 @@ fn image(cx: &mut Cx) {
             tr!("ui-options-fsr-note")
         });
         cx.greyed(!matches!(cx.s.antialiasing, 7 | 8));
-        cx.combo(
-            if native {
-                tr!("ui-options-reconstruction-mode")
-            } else {
-                tr!("ui-options-fsr-quality")
-            },
-            tr!("ui-options-fsr-quality-help"),
-            &field!(fsr_quality),
-            &[
-                (0, tr!("ui-options-fsr-native-aa")),
-                (1, tr!("ui-options-fsr-quality-mode")),
-                (2, tr!("ui-options-fsr-balanced")),
-                (3, tr!("ui-options-fsr-performance")),
-                (4, tr!("ui-options-fsr-ultra-performance")),
-            ],
-        );
         if native {
             cx.note(tr!("ui-options-metalfx-sharpness-note"));
         } else {

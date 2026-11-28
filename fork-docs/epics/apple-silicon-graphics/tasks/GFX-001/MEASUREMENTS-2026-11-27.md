@@ -3,8 +3,8 @@
 [Task](README.md) · [Implementation](RENDERER-2026-11-27.md) · [Validation](../../VALIDATION.md)
 
 Status: capped comparison measured; uncapped follow-up rejected because the
-native trace contains no complete rendered frames. Human acceptance is
-pending. No overall speedup is demonstrated.
+native trace contains no complete rendered frames. Human review found no
+visible improvement over the comparison mode. No overall speedup is demonstrated.
 
 ## Question and scope
 
@@ -189,13 +189,13 @@ quality or performance on a busy grid.
 
 ## Human acceptance
 
-Pending. Resolving the startup Keychain prompt is not rendering acceptance.
-The human performs any grid check and the final image/smoothness validation.
+On 2026-11-27 the human reported no visible improvement over the comparison
+mode in the offline demo. They asked to move reconstruction quality directly
+below antialiasing and continue separately with GFX-003. This review does
+not establish an image-quality benefit or record a grid check.
 
 ## Next step
 
-Obtain the human's image/smoothness result, complete the wider visual matrix,
-and isolate/replay the uncapped skipped-frame condition with the window
-visible before accepting an uncapped throughput result. Keep the option
-experimental until the benefit/no-regression decision gate is met.
-GFX-001 remains open; GFX-002 has not started.
+GFX-001 remains experimental. If resumed, complete the wider visual matrix
+and isolate the uncapped skipped-frame condition. GFX-002 remains unstarted.
+The human selected GFX-003 as the next independent task.

@@ -92,3 +92,7 @@ and in its task folder, keeping the history visible.
   complete or start GFX-002 from a prototype/check result alone.
 
 - **2026-11-27 measurement gate:** [four valid capped comparisons](tasks/GFX-001/MEASUREMENTS-2026-11-27.md) record GPU/memory cost without an overall speedup. Reject the uncapped native sample: it contains no complete rendered frames, so frontend loop counts are not FPS. Keep the option experimental and GFX-002 unstarted until the wider visual, skipped-frame and human-acceptance gates are met.
+
+- **2026-11-27 human comparison:** The human reported no visible improvement
+  and requested the quality control directly below antialiasing. Keep GFX-001
+  experimental and proceed with the independent GFX-003 task in a new session.
