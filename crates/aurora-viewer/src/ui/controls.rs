@@ -2241,11 +2241,12 @@ mod tests {
                     frame_output.textures_delta.clear();
                     output = Some(frame_output);
                 }
+                let lens_label = aurora_i18n::tr!(
+                    "controls-lens-value",
+                    mm = crate::snapshot::focal_of_fov(view.lens_fov).round() as u32
+                );
                 let mut labels = vec![
-                    aurora_i18n::tr!(
-                        "controls-lens-value",
-                        mm = crate::snapshot::focal_of_fov(view.lens_fov).round() as u32
-                    ),
+                    lens_label.as_str(),
                     aurora_i18n::tr!("controls-orbit"),
                     aurora_i18n::tr!("controls-pan"),
                     short_view(CameraPreset::Rear),
@@ -2590,7 +2591,7 @@ mod tests {
                 Some(24) => aurora_i18n::tr!("controls-lens-wide", mm = 24u32),
                 Some(85) => aurora_i18n::tr!("controls-lens-portrait", mm = 85u32),
                 Some(mm) => aurora_i18n::tr!("controls-lens-mm", mm = mm),
-                None => aurora_i18n::tr!("keybinds-lens-zoom-default"),
+                None => aurora_i18n::tr!("keybinds-lens-zoom-default").to_owned(),
             };
             let (output, _) = frame(Vec::new());
             let entry = text_center(&output, &label);
