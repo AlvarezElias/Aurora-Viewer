@@ -155,7 +155,9 @@ fn copy(encoder: &mut wgpu::CommandEncoder, from: &Target, to: &Target) {
     encoder.copy_texture_to_texture(from.texture.as_image_copy(), to.texture.as_image_copy(), from.texture.size());
 }
 fn read(device: &wgpu::Device, queue: &wgpu::Queue, target: &Target) -> Result<Vec<[f32; 4]>> {
-    let row = (WIDTH * 8).div_ceil(256) * 256;
+    let is_depth = target.texture.format() == wgpu::TextureFormat::Depth32Float;
+    let pixel_bytes = if is_depth { 4 } else { 8 };
+    let row = (WIDTH * pixel_bytes).div_ceil(256) * 256;
     let buffer = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("SSIL study readback"),
         size: (u64::from(row) * u64::from(HEIGHT)).div_ceil(8) * 8,
@@ -164,7 +166,14 @@ fn read(device: &wgpu::Device, queue: &wgpu::Queue, target: &Target) -> Result<V
     });
     let mut encoder = device.create_command_encoder(&Default::default());
     encoder.copy_texture_to_buffer(
-        target.texture.as_image_copy(),
+        wgpu::TexelCopyTextureInfo {
+            aspect: if is_depth {
+                wgpu::TextureAspect::DepthOnly
+            } else {
+                wgpu::TextureAspect::All
+            },
+            ..target.texture.as_image_copy()
+        },
         wgpu::TexelCopyBufferInfo {
             buffer: &buffer,
             layout: wgpu::TexelCopyBufferLayout {
@@ -187,10 +196,14 @@ fn read(device: &wgpu::Device, queue: &wgpu::Queue, target: &Target) -> Result<V
     let mut result = Vec::with_capacity((WIDTH * HEIGHT) as usize);
     for y in 0..HEIGHT as usize {
         for x in 0..WIDTH as usize {
-            let start = y * row as usize + x * 8;
-            result.push(std::array::from_fn(|c| {
-                half(u16::from_le_bytes([bytes[start + c * 2], bytes[start + c * 2 + 1]]))
-            }));
+            let start = y * row as usize + x * pixel_bytes as usize;
+            if is_depth {
+                result.push([f32::from_le_bytes(bytes[start..start + 4].try_into()?), 0.0, 0.0, 1.0]);
+            } else {
+                result.push(std::array::from_fn(|c| {
+                    half(u16::from_le_bytes([bytes[start + c * 2], bytes[start + c * 2 + 1]]))
+                }));
+            }
         }
     }
     if result.iter().flatten().any(|v| !v.is_finite()) {
@@ -259,6 +272,14 @@ fn main() -> Result<()> {
         .map(PathBuf::from)
         .ok_or("usage: ssil_study <output-directory> <baseline-gtao.wgsl> (synthetic offline inputs only)")?;
     let baseline = std::fs::read_to_string(arguments.next().ok_or("baseline GTAO shader path is required")?)?;
+    let material_probes = match arguments.next().as_deref().and_then(|arg| arg.to_str()) {
+        None => false,
+        Some("--material-probes") => true,
+        _ => return Err("optional third argument must be --material-probes".into()),
+    };
+    if arguments.next().is_some() {
+        return Err("Too many arguments".into());
+    }
     std::fs::create_dir_all(&directory)?;
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
         backends: aurora_render::BACKENDS,
@@ -321,7 +342,7 @@ fn study_reference(@builtin(global_invocation_id) id: vec3<u32>) {
     let py = 1.0 / (55.0_f32.to_radians() * 0.5).tan();
     let px = py * HEIGHT as f32 / WIDTH as f32;
     let camera = [
-        origin.extend(0.0).to_array(),
+        origin.extend(if material_probes { 1.0 } else { 0.0 }).to_array(),
         right.extend(0.0).to_array(),
         up.extend(0.0).to_array(),
         forward.extend(0.0).to_array(),
@@ -362,6 +383,39 @@ fn study_reference(@builtin(global_invocation_id) id: vec3<u32>) {
     let camera_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: None,
         layout: &render.get_bind_group_layout(0),
+        entries: &[wgpu::BindGroupEntry {
+            binding: 0,
+            resource: camera_buffer.as_entire_binding(),
+        }],
+    });
+    let guides: Vec<_> = ["guide-normal", "guide-diffuse-roughness", "guide-specular-id", "guide-depth-motion"]
+        .into_iter()
+        .map(|name| (name, target(&device, name, LIGHT, 1)))
+        .collect();
+    let guide_pipeline = device.create_render_pipeline_cached(&wgpu::RenderPipelineDescriptor {
+        label: Some("same-visibility synthetic material guides"),
+        layout: None,
+        vertex: wgpu::VertexState {
+            module: &fixture,
+            entry_point: Some("fixture_vertex"),
+            compilation_options: Default::default(),
+            buffers: &[],
+        },
+        primitive: Default::default(),
+        depth_stencil: None,
+        multisample: Default::default(),
+        fragment: Some(wgpu::FragmentState {
+            module: &fixture,
+            entry_point: Some("guides_fragment"),
+            compilation_options: Default::default(),
+            targets: &[Some(LIGHT.into()), Some(LIGHT.into()), Some(LIGHT.into()), Some(LIGHT.into())],
+        }),
+        multiview_mask: None,
+        cache: None,
+    });
+    let guide_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: None,
+        layout: &guide_pipeline.get_bind_group_layout(0),
         entries: &[wgpu::BindGroupEntry {
             binding: 0,
             resource: camera_buffer.as_entire_binding(),
@@ -424,6 +478,29 @@ fn study_reference(@builtin(global_invocation_id) id: vec3<u32>) {
         });
         pass.set_pipeline(&render);
         pass.set_bind_group(0, &camera_group, &[]);
+        pass.draw(0..3, 0..1);
+    }
+    {
+        let attachments: Vec<_> = guides
+            .iter()
+            .map(|(_, target)| {
+                Some(wgpu::RenderPassColorAttachment {
+                    view: &target.view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })
+            })
+            .collect();
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            color_attachments: &attachments,
+            ..Default::default()
+        });
+        pass.set_pipeline(&guide_pipeline);
+        pass.set_bind_group(0, &guide_group, &[]);
         pass.draw(0..3, 0..1);
     }
     let mip = |level| {
@@ -578,6 +655,35 @@ fn study_reference(@builtin(global_invocation_id) id: vec3<u32>) {
     ] {
         save(&directory, name, &pixels)?;
     }
+    // File transfer is deliberately offline, not evidence of a live wgpu/Metal bridge.
+    for (name, target) in &guides {
+        let pixels = read(&device, &queue, target)?;
+        save(&directory, name, &pixels)?;
+        std::fs::write(directory.join(format!("{name}.rgba32f")), bytemuck::cast_slice(&pixels))?;
+    }
+    for (name, pixels) in [
+        ("native-depth", read(&device, &queue, &depth)?),
+        ("source", read(&device, &queue, &scene)?),
+        ("packed-normal", read(&device, &queue, &normal)?),
+        ("raw", raw_pixels.clone()),
+        ("filtered", filtered_pixels.clone()),
+        ("reference64", ref64.clone()),
+        ("reference128", ref128.clone()),
+    ] {
+        std::fs::write(directory.join(format!("{name}.rgba32f")), bytemuck::cast_slice(&pixels))?;
+    }
+    let view = glam::camera::rh::view::look_to_mat4(origin, forward, Vec3::Z);
+    let projection =
+        glam::camera::rh::proj::directx::perspective_infinite_reverse(55.0_f32.to_radians(), WIDTH as f32 / HEIGHT as f32, 0.1);
+    let manifest = format!(
+        r#"{{"width": {WIDTH}, "height": {HEIGHT}, "material_probes": {material_probes},
+        "world_to_view": {:?}, "view_to_clip": {:?}, "origin": {:?}, "jitter": [0, 0],
+        "motion": "current_minus_previous_uv", "depth": "reverse_z_near_0.1"}}"#,
+        view.to_cols_array(),
+        projection.to_cols_array(),
+        origin.to_array()
+    );
+    std::fs::write(directory.join("native-inputs.json"), manifest)?;
     let raw_error = rmse(&raw_pixels, &ref128);
     let filtered_error = rmse(&filtered_pixels, &ref128);
     let convergence = rmse(&ref64, &ref128);

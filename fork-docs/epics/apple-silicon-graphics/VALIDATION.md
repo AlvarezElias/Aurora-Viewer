@@ -10,9 +10,14 @@ raw/filter/reference images and baseline/repeatability/zero-source/AO
 controls. Its synthetic-input scope and error metrics are explicit.
 The subsequent [native probe](tasks/GFX-003/NATIVE-PROBE-2026-11-28.md)
 confirms device support and scaler/texture creation at 1× and 1.5×, plus
-unsupported gating. No neural frames, interactive GPU/memory benchmark or
-human acceptance has run. The full workspace build remains
-blocked by existing camera-controls type errors; do not report it green.
+unsupported gating. The later [native still comparison](tasks/GFX-003/NATIVE-IMAGES-2026-11-28.md)
+validated synthetic material guides and composed HDR, then completed 33 native
+frames at 1× under Metal validation. Frame 32 visible RMSE was 48.10% worse
+than the existing filter, with clean-region and edge degradation; this static
+candidate is deferred. History reset reproduced frame 1. Live motion/interop,
+interactive GPU/memory benchmarks and human acceptance remain open. The
+separate test-only controls repair removed the workspace build blocker;
+`check.ps1` now passes with 11,553 tests and zero failures.
 The [source study](tasks/GFX-003/SOURCE-STUDY-2026-11-27.md) and
 [continuation gates](tasks/GFX-003/CONTINUATION-2026-11-28.md) retain the
 earlier research/plan. Documentation checks remain distinct from GPU tests.

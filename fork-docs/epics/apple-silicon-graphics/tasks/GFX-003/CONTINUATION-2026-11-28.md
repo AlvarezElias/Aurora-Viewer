@@ -132,3 +132,10 @@ No renderer/shader checks, demo or inference run is claimed by those
 documentation checks. No integration into `develop`, upstream PR, installed
 app replacement or publication occurred. Human visual acceptance remains
 pending an actual bounded experiment.
+
+Later on the same date, the two controls-test compilation errors were repaired
+in local `a038f72d2` and the full workspace check passed. The subsequent
+[native still-image record](NATIVE-IMAGES-2026-11-28.md) supersedes the open
+static guide/encoding state above: 33 native frames at 1× completed, but the
+candidate failed its quality gate. It establishes no live interop, interactive
+cost or human acceptance. The earlier observations remain historical evidence.

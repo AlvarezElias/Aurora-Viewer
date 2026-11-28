@@ -164,6 +164,57 @@ allocation do not prove denoising quality, correct guides, GPU ordering,
 working viewer fallback or a performance benefit. No viewer, model install,
 grid connection, shared Preferences or cache access is involved.
 
+### Native denoised-scaler image study
+
+The separate GFX-003 still-image harness consumes only the synthetic exports
+of `ssil_study`. Add the optional third argument `--material-probes` to draw
+metal, procedural normal/roughness and emissive boxes alongside the bounce
+fixture, and export guides plus `native-inputs.json`. The original two-argument
+mode retains its scene. All modes now additionally export guides and raw
+headerless little-endian RGBA32F files, in top-to-bottom row order. The JSON
+records fixed dimensions, column-major camera matrices and conventions.
+No viewer command-line option or persisted setting is added.
+
+```sh
+MTL_DEBUG_LAYER=1 cargo run --locked -p aurora-render --example ssil_study -- .scratch/gfx-003/material-inputs .scratch/gfx-003/baseline-gtao.wgsl --material-probes
+xcrun swiftc -warnings-as-errors -module-cache-path .scratch/gfx-003/swift-module-cache scripts/metalfx-denoising-study.swift -o .scratch/gfx-003/metalfx-denoising-study
+.scratch/gfx-003/metalfx-denoising-study .scratch/gfx-003/material-inputs .scratch/gfx-003/native-images --inspect-only
+```
+
+Inspect `normal`, `diffuse`, `specular`, `roughness`, `depth`, `motion` and
+`raw-hdr` / `filtered-hdr` / `reference-hdr` previews before encoding. Numeric
+checks reject inconsistent visibility, invalid material guides, nonfinite
+values or an unconverged composed reference. Depth for the native R32F input
+comes from the real Depth32Float buffer; the half-float depth guide is only
+cross-checked. The static UV motion is converted to previous-minus-current
+pixel displacement. A nonzero sign arithmetic control does not validate
+actual motion. Roughness is linear; normals are signed world XYZ. Metal has
+zero diffuse and a Fresnel-aware specular guide; emission remains clean.
+
+After the views pass inspection, explicitly select encoding:
+
+```sh
+MTL_DEBUG_LAYER=1 .scratch/gfx-003/metalfx-denoising-study .scratch/gfx-003/material-inputs .scratch/gfx-003/native-images --encode
+```
+
+This rechecks the inputs, creates a 1× native scaler, assigns explicit matrices,
+reverse depth, zero jitter, pixel motion scales and unit exposure, and processes
+32 identical still inputs plus one history-reset frame. `comparison.json` and
+native frames 1/8/32/33 accompany the baseline/reference composites. Every
+native command buffer must complete. Invalid arguments exit 2; invalid inputs,
+unsupported capability or GPU errors exit 1. `--inspect-only` creates no native
+device/scaler. The capability probe above remains the forced-unsupported test.
+
+HDR data is saved as RGBA32F; previews clamp linear RGB and apply sRGB without
+exposure gain, identically across all composites. Normal debug maps signed
+XYZ into 0..1; depth debug uses ×50 and clipping; roughness is direct grey;
+zero motion is neutral grey. These debug transforms are never native inputs.
+Readbacks, file transfer, CPU composition and synchronous waits are offline
+only. No live wgpu/Metal bridge, production material export, viewer fallback,
+interactive performance or moving-camera correctness is demonstrated. The
+[dated result](../fork-docs/epics/apple-silicon-graphics/tasks/GFX-003/NATIVE-IMAGES-2026-11-28.md)
+records a negative quality result for this fixed-pattern, unjittered candidate.
+
 ## Automated test windows on Windows
 
 For a test without human intervention, add

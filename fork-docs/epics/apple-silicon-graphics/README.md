@@ -7,7 +7,7 @@
 | Initial research | 2026-11-22 |
 | Fork documentation | 2026-11-23 |
 | Research maturity | GFX-003 SSIL source/buffer study and continuation gates recorded; other external claims require rechecking before implementation |
-| Runtime maturity | GFX-001 is experimental on its separate local branch; GFX-003 has a tested source-signal GPU prototype, with no neural denoising result |
+| Runtime maturity | GFX-001 is experimental on its separate local branch; GFX-003 has a native static quality result that fails its candidate gate |
 | Current study | GFX-003; bounded SSIL usefulness check before native integration |
 
 ## Purpose
@@ -24,7 +24,8 @@ The original epic request authorized documentation and its personal `develop`
 integration. The current GFX-003 continuation records source review and
 experiment gates in its task worktree. The later continuation implements a
 headless SSIL source experiment and shares the existing estimator helper;
-it adds no neural renderer path, installs no model and integrates nothing
+a subsequent standalone native still experiment failed its quality gate.
+It adds no viewer neural renderer path, installs no model and integrates nothing
 into `develop`.
 
 ## Tasks
@@ -33,7 +34,7 @@ into `develop`.
 | --- | --- | --- | --- | --- |
 | [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | Local experimental result on separate branch | Local `feat/gfx-001-metalfx`, `1de8986f7`; not imported here | Human reported no visible demo improvement; quality control moved below antialiasing; detailed records remain on that branch |
 | [GFX-002](tasks/GFX-002/README.md) | Native frame interpolation | Analysed | Not started | Reuse GFX-001 input/interoperability work; design UI composition and frame pacing |
-| [GFX-003](tasks/GFX-003/README.md) | Neural denoising for lighting | SSIL comparison and native capability/allocation probe, 2026-11-28 | Source GPU prototype passed; native scaler created at 1×/1.5×; no neural frames encoded | Material guides, converted depth/motion and composed-HDR encoding/interop; full workspace build blocked by unchanged controls errors |
+| [GFX-003](tasks/GFX-003/README.md) | Neural denoising for lighting | SSIL source and native still comparisons, 2026-11-28 | Synthetic guides passed; 33 native frames completed at 1×; frame 32 had 48.10% worse RMSE than current filter | Defer this fixed-pattern still candidate; keep current filter. Controls repair/checks pass; live motion, interop, cost and human acceptance remain open |
 | [GFX-004](tasks/GFX-004/README.md) | Generative image enhancement | Analysed | Not started | Check model conditions and compare offline demo images before considering live integration |
 
 GFX-003 and GFX-004 are distinct research tracks, not automatic successors to

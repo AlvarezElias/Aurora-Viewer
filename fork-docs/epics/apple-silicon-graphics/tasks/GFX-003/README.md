@@ -2,13 +2,13 @@
 id: "GFX-003"
 title: "Neural denoising for lighting"
 area: "Lighting"
-stage: "prototype"
+stage: "measured"
 interest: "Exploratory"
 researched: "2026-11-22"
 updated: "2026-11-28"
-summary: "SSIL source prototype and native scaler/allocation probes pass on M3 Max, including 1x and 1.5x creation and an unsupported control. No neural frames encoded."
-next_step: "Prepare and inspect material guides, converted depth/motion and composed HDR input, then validate native encoding and GPU ordering; workspace camera-controls errors remain external."
-evidence: "EXPERIMENT-2026-11-28.md"
+summary: "Native 1x still comparison completed 33 validated frames on M3 Max after synthetic guide checks. Frame 32 had 48.10% more RMSE than the existing filter; this candidate fails the quality gate."
+next_step: "Keep the existing filter and defer this fixed-pattern static candidate. Any different sampling/motion experiment needs separate evidence; viewer interop, cost and human acceptance remain open."
+evidence: "NATIVE-IMAGES-2026-11-28.md"
 ---
 
 # GFX-003: Neural denoising for lighting
@@ -18,7 +18,7 @@ evidence: "EXPERIMENT-2026-11-28.md"
 | Field | Value |
 | --- | --- |
 | Dependency | A selected noisy lighting/reflection effect and suitable auxiliary buffers |
-| Evidence | [Source-signal GPU prototype](EXPERIMENT-2026-11-28.md), [native capability/allocation probe](NATIVE-PROBE-2026-11-28.md), and [source/buffer study](SOURCE-STUDY-2026-11-27.md); no neural execution or interactive timing comparison |
+| Evidence | [Source-signal GPU prototype](EXPERIMENT-2026-11-28.md), [native capability/allocation probe](NATIVE-PROBE-2026-11-28.md), and [source/buffer study](SOURCE-STUDY-2026-11-27.md); [native still comparison](NATIVE-IMAGES-2026-11-28.md) failed its quality gate; no interactive timing comparison |
 
 ## Selected study slice
 
@@ -36,8 +36,10 @@ material guides and the denoised comparison follow. The subsequent
 [executable source-signal experiment](EXPERIMENT-2026-11-28.md) now passes on
 the M3 Max, including a Metal API validation repeat. It records clear raw
 grain and residual mottling after the existing filter, a converged reference,
-and unchanged baseline/AO controls. Stage `prototype` refers to this bounded
-source experiment, not a working neural denoiser. GFX-004 remains independent.
+and unchanged baseline/AO controls. The earlier `prototype` stage referred
+to this bounded source experiment. The current `measured` stage refers to the
+negative native still comparison below, not a working viewer denoiser.
+GFX-004 remains independent.
 
 This task starts independently from personal `develop` at `af30a897d`.
 GFX-001's local `1de8986f7` is context, not a dependency or a merge base;
@@ -54,8 +56,26 @@ support and creates the denoised scaler with all eight private/tracked
 textures at 1× and 1.5× on the M3 Max. It also gates a simulated unsupported
 device before creation. The framework reports scale support from 1 to 3;
 only the two recorded scales were instantiated. Output requires shader
-read, shader write and render-target usage. All probe runs encode zero
-frames; actual guide contents, inference and viewer fallback remain open.
+read, shader write and render-target usage. The capability probe encodes zero
+frames; the separate experiment below checks static guides and inference.
+Viewer fallback remains open.
+
+## Native image slice and decision
+
+The [native image experiment](NATIVE-IMAGES-2026-11-28.md) prepared and
+visually/numerically inspected synthetic signed world normals, diffuse/specular
+albedo, linear roughness, actual reverse-Z depth, zero motion and composed HDR.
+Metal, procedural-detail and emissive probes passed their input controls.
+It completed 33 native frames at 1× under Metal API validation; a history
+reset reproduced the first frame exactly. This is offline file transfer,
+not a live wgpu/native bridge or a viewer material-export implementation.
+
+Native frame 32 visible RMSE is 0.019205 versus the current filter's 0.012967,
+with changed clean surfaces and softer edges. The candidate fails the quality
+gate and is deferred. Keep the current filter; the fixed-pattern, unjittered
+still result does not reject all MetalFX configurations. The controls-test
+compile blocker is separately fixed in local `a038f72d2`; full workspace
+checks now pass. No integration or human acceptance is claimed.
 
 ## Outcome
 
@@ -82,9 +102,10 @@ be denoised indiscriminately. Review the fork/official product scope in the
 - [x] A real source effect and a proposed comparison budget defined by source review.
 - [x] Raw source and current filter inspected on the frozen synthetic fixture; remaining error measured against a converged screen-space reference.
 - [x] Runtime device support, descriptor creation and texture allocation checked at the two recorded scales, with a forced-unsupported gate.
-- [ ] Actual encoding/completion and the viewer's unsupported/error fallback verified.
-- [ ] Auxiliary inputs inspected through debug views.
-- [ ] Low-sample raw, denoised and feasible higher-sample reference compared.
+- [x] Standalone native encoding/completion and history reset verified on the static fixture.
+- [ ] Viewer unsupported/error fallback verified.
+- [x] Auxiliary inputs inspected through debug views on the bounded static synthetic material fixture; production export and moving inputs remain open.
+- [x] Low-sample raw, denoised and converged higher-sample reference compared at 1×; native candidate failed the quality gate.
 - [ ] Noise reduction, lost detail, motion stability and GPU/memory cost measured.
 - [ ] Reflections, glass, emissives, disocclusions and avatars checked.
 - [ ] Relevant dependencies, notices, checks and human acceptance recorded.
@@ -92,8 +113,8 @@ be denoised indiscriminately. Review the fork/official product scope in the
 ## Decision gate
 
 Continue only if a concrete effect improves the viewer's appearance within
-a viable budget. The source-signal prototype supports continuing, but native
-auxiliary validation remains a prerequisite for a denoised comparison.
+a viable budget. The static native comparison failed: defer this candidate and retain the existing
+filter. A different sampling/motion design requires a new bounded comparison.
 No neural denoising benefit, complete viewer performance or human acceptance
 is established.
 

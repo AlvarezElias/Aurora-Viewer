@@ -16,6 +16,17 @@ allocations using the framework's queried usage requirements. It encodes no
 frame and imports no image or viewer state; material-guide preparation and
 the wgpu/native bridge remain separate work.
 
+`ssil_study` additionally exports same-visibility synthetic material guides,
+actual Depth32Float data, camera matrices and headerless float images. Its
+optional `--material-probes` mode adds metal, procedural normal/roughness and
+emissive fixtures without changing the original scene. Four guide attachments
+fit the default 32-byte-per-sample colour-output limit in a separate pass.
+`scripts/metalfx-denoising-study.swift` validates those files and composes fixed
+HDR offline, then optionally uploads private/tracked Metal textures for a 1×
+still-image comparison. It has no viewer caller or live GPU resource bridge;
+its CPU work and waits are not part of production rendering. See the dated
+GFX-003 result and `docs/TESTING.md` for its negative quality gate.
+
 `imports::ImageSizeLimit` separates a draft's Default/1024/2048 choice from
 the shared persisted image limit beside Import. Effective options feed previews,
 quotes, deduplication and encoding; changing the general limit updates inherited
