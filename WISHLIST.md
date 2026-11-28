@@ -18,7 +18,8 @@ analysis, decisions, shared validation plan and separate GFX-001 through
 GFX-004 folders. GFX-001 has a separate local experimental branch
 (`feat/gfx-001-metalfx`, `1de8986f7`); the human reported no visible demo
 improvement. GFX-003 now has a tested frozen-input SSIL source-signal
-prototype and buffer study, with no executable neural denoising path.
+prototype, buffer study and native scaler/allocation checks, with no encoded
+neural frames or executable viewer denoising path.
 GFX-002 and GFX-004 remain
 unstarted; GFX-004 is independent of the SSIL result.
 The epic records the official no-AI product claim and unresolved model-use

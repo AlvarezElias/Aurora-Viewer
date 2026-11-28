@@ -10,7 +10,9 @@ Later continuation on the same date implemented and ran the bounded
 [source-signal experiment](EXPERIMENT-2026-11-28.md). That record supersedes
 the execution states below: raw/filter/reference images and controls passed;
 native denoiser and material-guide gates remain open. The plan below is kept
-as the pre-experiment decision record.
+as the pre-experiment decision record. The subsequent
+[native capability probe](NATIVE-PROBE-2026-11-28.md) also verified device
+support and scaler/texture creation; it encoded no frames.
 
 ## Recommended next step
 

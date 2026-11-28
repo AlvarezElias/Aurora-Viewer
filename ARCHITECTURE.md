@@ -10,6 +10,12 @@ light filter, checks the original shader against the extracted estimator,
 and exports local HDR/image data. It reads no grid assets or shared settings
 and adds no viewer mode or neural denoiser. See `docs/TESTING.md`.
 
+`scripts/metalfx-denoising-probe.swift` separately checks native denoised-scaler
+device eligibility, descriptor creation and private/tracked input/output
+allocations using the framework's queried usage requirements. It encodes no
+frame and imports no image or viewer state; material-guide preparation and
+the wgpu/native bridge remain separate work.
+
 `imports::ImageSizeLimit` separates a draft's Default/1024/2048 choice from
 the shared persisted image limit beside Import. Effective options feed previews,
 quotes, deduplication and encoding; changing the general limit updates inherited

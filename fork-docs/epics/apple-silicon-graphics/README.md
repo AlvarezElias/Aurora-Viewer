@@ -33,7 +33,7 @@ into `develop`.
 | --- | --- | --- | --- | --- |
 | [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | Local experimental result on separate branch | Local `feat/gfx-001-metalfx`, `1de8986f7`; not imported here | Human reported no visible demo improvement; quality control moved below antialiasing; detailed records remain on that branch |
 | [GFX-002](tasks/GFX-002/README.md) | Native frame interpolation | Analysed | Not started | Reuse GFX-001 input/interoperability work; design UI composition and frame pacing |
-| [GFX-003](tasks/GFX-003/README.md) | Neural denoising for lighting | SSIL source/filter/reference comparison, 2026-11-28 | Source-signal GPU prototype passed on M3 Max; no neural execution | Denoised device/format/usage probe, then material guides and composed-HDR comparison; full workspace build blocked by unchanged controls errors |
+| [GFX-003](tasks/GFX-003/README.md) | Neural denoising for lighting | SSIL comparison and native capability/allocation probe, 2026-11-28 | Source GPU prototype passed; native scaler created at 1×/1.5×; no neural frames encoded | Material guides, converted depth/motion and composed-HDR encoding/interop; full workspace build blocked by unchanged controls errors |
 | [GFX-004](tasks/GFX-004/README.md) | Generative image enhancement | Analysed | Not started | Check model conditions and compare offline demo images before considering live integration |
 
 GFX-003 and GFX-004 are distinct research tracks, not automatic successors to

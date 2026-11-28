@@ -12,6 +12,7 @@
 | 2026-11-27 | Select existing GTAO SSIL and its offline bounce fixture for the independent GFX-003 study | Source selection and buffer audit only; [bounded experiment gates](tasks/GFX-003/SOURCE-STUDY-2026-11-27.md), no renderer integration or native execution |
 | 2026-11-28 | Order the next GFX-003 experiment around raw/filter/reference evidence before native integration | [Continuation recommendation](tasks/GFX-003/CONTINUATION-2026-11-28.md); current request continues research/documentation, no prototype or benefit claimed; GFX-004 remains independent |
 | 2026-11-28 | Execute the bounded SSIL source-signal prototype after the human requested continuation | [GPU experiment](tasks/GFX-003/EXPERIMENT-2026-11-28.md): fixed-input controls and converged reference passed on M3 Max, residual grain observed; no native denoising, broad integration or human acceptance; unchanged workspace controls errors remain visible |
+| 2026-11-28 | Keep native capability/allocation evidence separate from inference and viewer integration | [Native probe](tasks/GFX-003/NATIVE-PROBE-2026-11-28.md) creates scalers and textures at 1×/1.5× on M3 Max with no encoded frames; guides, GPU interop, fallback and actual denoising remain open |
 
 The original conversation placed particular value on generative changes to
 lighting, skin and materials. Starting with GFX-001 provides a bounded native

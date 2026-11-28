@@ -139,6 +139,31 @@ fixture. These checks do not prove correctness on arbitrary materials.
 No neural pass, native denoiser support check, interactive performance or
 human visual acceptance is implied by a successful run.
 
+### Native denoised-scaler capability probe
+
+On a Mac with an SDK containing MetalFX's denoised-scaler interface, build
+and run this separate capability/allocation probe:
+
+```sh
+mkdir -p .scratch/gfx-003/swift-module-cache
+xcrun swiftc -warnings-as-errors -module-cache-path .scratch/gfx-003/swift-module-cache scripts/metalfx-denoising-probe.swift -o .scratch/gfx-003/metalfx-denoising-probe
+MTL_DEBUG_LAYER=1 .scratch/gfx-003/metalfx-denoising-probe
+MTL_DEBUG_LAYER=1 .scratch/gfx-003/metalfx-denoising-probe --force-unsupported
+```
+
+JSON goes to stdout; native validation and usage errors go to stderr.
+The probe queries OS/device eligibility and scale limits, then creates
+640 × 360 inputs at 1× and 1.5× output scale if permitted. Its formats are
+RGBA16F colour/albedos/normals/output, R32F depth, RG16F motion and R16F
+roughness. It checks allocated formats, dimensions, private/tracked storage
+and the scaler's actual required usages. The forced-unsupported case must
+create no scaler. Invalid arguments exit 2.
+
+No texture is filled and no frame is encoded. A supported descriptor and
+allocation do not prove denoising quality, correct guides, GPU ordering,
+working viewer fallback or a performance benefit. No viewer, model install,
+grid connection, shared Preferences or cache access is involved.
+
 ## Automated test windows on Windows
 
 For a test without human intervention, add

@@ -142,3 +142,7 @@ before claiming a useful viewer feature.
 Human visual acceptance remains pending. GFX-004 is independent and still
 available if the native-contract or complete-cost gate fails. Nothing was
 merged into `develop`, published, installed or submitted as an upstream PR.
+
+Subsequently, the [native capability/allocation probe](NATIVE-PROBE-2026-11-28.md)
+completed the device/creation slice of the next gate. Guide contents,
+encoding, interoperability, viewer fallback and denoising quality remain open.

@@ -6,8 +6,8 @@ stage: "prototype"
 interest: "Exploratory"
 researched: "2026-11-22"
 updated: "2026-11-28"
-summary: "Frozen-input SSIL GPU prototype passes baseline, repeatability, zero-source and AO controls on M3 Max. Visible grain remains after the current filter; no neural denoiser has run."
-next_step: "Probe denoised-scaler device/format/usage support, then prepare verified material guides and composed HDR input; workspace camera-controls build errors remain external."
+summary: "SSIL source prototype and native scaler/allocation probes pass on M3 Max, including 1x and 1.5x creation and an unsupported control. No neural frames encoded."
+next_step: "Prepare and inspect material guides, converted depth/motion and composed HDR input, then validate native encoding and GPU ordering; workspace camera-controls errors remain external."
 evidence: "EXPERIMENT-2026-11-28.md"
 ---
 
@@ -18,7 +18,7 @@ evidence: "EXPERIMENT-2026-11-28.md"
 | Field | Value |
 | --- | --- |
 | Dependency | A selected noisy lighting/reflection effect and suitable auxiliary buffers |
-| Evidence | [Source-signal GPU prototype, 2026-11-28](EXPERIMENT-2026-11-28.md) and [source/buffer study](SOURCE-STUDY-2026-11-27.md); no neural execution or interactive timing comparison |
+| Evidence | [Source-signal GPU prototype](EXPERIMENT-2026-11-28.md), [native capability/allocation probe](NATIVE-PROBE-2026-11-28.md), and [source/buffer study](SOURCE-STUDY-2026-11-27.md); no neural execution or interactive timing comparison |
 
 ## Selected study slice
 
@@ -47,6 +47,16 @@ into a helper with its original viewer phase/quality. The new headless example
 uses that helper and the existing filter; no dependency, shared setting or
 installed app changes.
 
+## Native feasibility slice
+
+The [standalone native probe](NATIVE-PROBE-2026-11-28.md) confirms device
+support and creates the denoised scaler with all eight private/tracked
+textures at 1× and 1.5× on the M3 Max. It also gates a simulated unsupported
+device before creation. The framework reports scale support from 1 to 3;
+only the two recorded scales were instantiated. Output requires shader
+read, shader write and render-target usage. All probe runs encode zero
+frames; actual guide contents, inference and viewer fallback remain open.
+
 ## Outcome
 
 Evaluate whether MetalFX denoising can make a specific low-sample lighting
@@ -71,7 +81,8 @@ be denoised indiscriminately. Review the fork/official product scope in the
 
 - [x] A real source effect and a proposed comparison budget defined by source review.
 - [x] Raw source and current filter inspected on the frozen synthetic fixture; remaining error measured against a converged screen-space reference.
-- [ ] OS/device support and fallback verified.
+- [x] Runtime device support, descriptor creation and texture allocation checked at the two recorded scales, with a forced-unsupported gate.
+- [ ] Actual encoding/completion and the viewer's unsupported/error fallback verified.
 - [ ] Auxiliary inputs inspected through debug views.
 - [ ] Low-sample raw, denoised and feasible higher-sample reference compared.
 - [ ] Noise reduction, lost detail, motion stability and GPU/memory cost measured.
