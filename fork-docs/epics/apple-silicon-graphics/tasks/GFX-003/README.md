@@ -77,6 +77,27 @@ still result does not reject all MetalFX configurations. The controls-test
 compile blocker is separately fixed in local `a038f72d2`; full workspace
 checks now pass. No integration or human acceptance is claimed.
 
+## Upstream overlap check — 2026-11-28
+
+The fork's `main` advanced by 141 commits to the official `66af78d9a`.
+The SSIL shader `crates/aurora-render/src/shaders/gtao.wgsl` is identical
+between the official base of this task (`68e78e860`) and that tip. The
+GTAO host change in [#4795](https://github.com/Aurora-Viewer/Aurora-Viewer/pull/4795)
+updates a comment only. The latest official fixes for foliage sparkle and
+invalid normals ([#5165](https://github.com/Aurora-Viewer/Aurora-Viewer/pull/5165)
+and [#5235](https://github.com/Aurora-Viewer/Aurora-Viewer/pull/5235)) affect
+ray-traced indirect light. No open official PR matched the MetalFX search
+and no open issue matched SSIL. The related NVIDIA Ray Reconstruction
+proposal [#4538](https://github.com/Aurora-Viewer/Aurora-Viewer/pull/4538)
+remains open at the time of this check.
+
+A trial merge of `a67217c10` with `66af78d9a` reported conflicts in
+`ARCHITECTURE.md` and `TASKS.md`. The camera controls file merged
+automatically, but the resulting code was neither built nor tested. The
+trial did not change the experiment branch, so its measurements and green
+workspace check still refer to `a67217c10`. Recheck the overlapping files
+before running the experiment on a newer baseline.
+
 ## Outcome
 
 Evaluate whether MetalFX denoising can make a specific low-sample lighting
