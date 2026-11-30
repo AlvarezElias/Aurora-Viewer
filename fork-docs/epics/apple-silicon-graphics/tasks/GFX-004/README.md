@@ -2,13 +2,13 @@
 id: "GFX-004"
 title: "Generative image enhancement"
 area: "Neural rendering"
-stage: "analysed"
+stage: "prototype"
 interest: "Primary"
 researched: "2026-11-22"
-updated: "2026-11-23"
-summary: "Explore changes to apparent lighting, skin, materials and detail."
-next_step: "Check permitted model use and compare synthetic demo images with local M3 Max measurements."
-evidence: ""
+updated: "2026-11-30"
+summary: "Pinned MLX/Metal adapter and Aurora fixture preparation exist locally; actual generative inference is waiting for a permitted checkpoint."
+next_step: "Supply a permitted NeuralRendering-Small.dlssmodel with provenance, run the three prepared stills and review actual before/after changes."
+evidence: "EXPERIMENT-2026-11-30.md"
 ---
 
 # GFX-004: Generative image enhancement
@@ -18,7 +18,11 @@ evidence: ""
 | Field | Value |
 | --- | --- |
 | Dependency | Suitable model/backend, permitted use, product scope and an offline comparison |
-| Evidence | External reports only; no local inference or M3 Max measurements |
+| Evidence | [Local adapter/fixture record](EXPERIMENT-2026-11-30.md); no generative model run or timing |
+
+## Current assessment — 2026-11-29
+
+[The refreshed feasibility review](FEASIBILITY-2026-11-29.md) distinguishes official NVIDIA support, MetalFX features and community MLX/Metal inference. A bounded offline comparison is plausible after resolving model use; no local model run, M3 Max timing or live-viewer integration is claimed. GFX-001 and GFX-003 results do not substitute for this task.
 
 ## Outcome
 
@@ -26,6 +30,17 @@ Evaluate neural changes to apparent lighting, skin, materials and fine detail.
 Preserve an immediate original/result comparison and an off switch. The effect
 changes displayed pixels; it does not recover original high-resolution assets
 or guarantee physically correct lighting, identity or text.
+
+## Active focus — 2026-11-30
+
+The human selected generative enhancement as the primary objective and
+authorized [the first bounded runtime experiment](HANDOFF-2026-11-30.md)
+in a separate session. GFX-001–003 are not prerequisites. The next deliverable
+is actual before/after images with local inference measurements, followed by
+human review. The [local preparation record](EXPERIMENT-2026-11-30.md) now
+documents the pinned executable adapter and runtime/image controls. This is
+a prototype milestone only: a permitted checkpoint, actual processed images
+and model time/memory remain missing; the first experiment is not complete.
 
 ## Candidates and limits
 
