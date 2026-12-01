@@ -123,3 +123,34 @@ edges, cutouts, patterns, geometry and material/lighting changes. Stills do
 not establish flicker, motion coherence, HDR or interactive cost. Decide
 whether to try a short sequence only after the still result is desirable.
 No push, release, develop merge or live renderer integration is authorized.
+
+## Alternative still experiment with public InstructPix2Pix weights
+
+This independent PyTorch/MPS runner edits each RGB still under one fixed
+lighting/material instruction. The pinned MLX-DLSS runner above continues
+to require its own model. The author distributes the FP16 checkpoint on
+[Hugging Face](https://huggingface.co/timbrooks/instruct-pix2pix/tree/31519b5cb02a7fd89b906d88731cd4d6a7bbf88d).
+The [author's licence](https://github.com/timothybrooks/instruct-pix2pix/blob/main/LICENSE)
+also points to the [Stable Diffusion model conditions](https://github.com/timothybrooks/instruct-pix2pix/blob/main/stable_diffusion/LICENSE).
+
+From the worktree root on an Apple Silicon Mac, use the prepared
+fixtures above and a new output directory. The download is public.
+Keep the safety checker and load only the FP16 safetensors.
+
+```sh
+scratch=.scratch/gfx-004
+rev=31519b5cb02a7fd89b906d88731cd4d6a7bbf88d
+model="$scratch/models/instruct-pix2pix/$rev"
+python3.13 -m venv "$scratch/pix2pix-venv"
+"$scratch/pix2pix-venv/bin/python" -m pip install torch==2.15.0 torchvision==0.29.2 diffusers==0.36.0 transformers==4.57.6 accelerate==1.16.0 safetensors==0.8.0 Pillow==13.0.0
+HF_HUB_DISABLE_IMPLICIT_TOKEN=1 "$scratch/pix2pix-venv/bin/hf" download timbrooks/instruct-pix2pix --revision "$rev" --include '*.fp16.safetensors' '*.json' 'tokenizer/merges.txt' 'README.md' --local-dir "$model"
+HF_HUB_OFFLINE=1 "$scratch/pix2pix-venv/bin/python" scripts/gfx-004/pix2pix_stills.py --model "$model" --fixtures "$scratch/fixtures" --output "$scratch/pix2pix-review"
+```
+
+Panels show original, edited RGB and clipped absolute RGB difference ×4.
+The report records the prompt, fixed CPU random seed, scheduler settings,
+hashes, model load, first call per scene and three warm calls per scene.
+The timer includes generation, decoding, the safety checker and MPS
+synchronization. Hashing and PNG I/O are outside the timed region.
+Memory figures are cumulative peak process RSS and point samples of
+the Metal driver and PyTorch allocator. They overlap on unified memory.

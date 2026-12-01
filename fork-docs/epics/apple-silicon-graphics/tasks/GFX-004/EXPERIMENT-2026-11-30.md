@@ -1,6 +1,9 @@
 # GFX-004: first still-image experiment — preparation and model gate
 
-Status: executable adapter prepared; **actual generative inference is pending a
+Follow-up: [public-weight comparison and camera-test fixes](PUBLIC-WEIGHTS-2026-11-30.md).
+The report below records the original MLX-DLSS attempt.
+
+Status at that attempt: executable adapter prepared; **actual generative inference is pending a
 permitted model**. There are no processed images, model-load timings or warm
 inference/memory measurements to assess yet. This does not close the first
 experiment or the full GFX-004 feature.

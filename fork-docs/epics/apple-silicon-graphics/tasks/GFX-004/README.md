@@ -2,13 +2,13 @@
 id: "GFX-004"
 title: "Generative image enhancement"
 area: "Neural rendering"
-stage: "prototype"
+stage: "measured"
 interest: "Primary"
 researched: "2026-11-22"
 updated: "2026-11-30"
-summary: "Pinned MLX/Metal adapter and Aurora fixture preparation exist locally; actual generative inference is waiting for a permitted checkpoint."
-next_step: "Supply a permitted NeuralRendering-Small.dlssmodel with provenance, run the three prepared stills and review actual before/after changes."
-evidence: "EXPERIMENT-2026-11-30.md"
+summary: "InstructPix2Pix ran on the M3 Max. Two scene edits are reviewable and the safety checker withheld the avatar. MLX-DLSS still needs a permitted checkpoint."
+next_step: "Review the scene edits and fidelity losses before considering another candidate. The MLX-DLSS checkpoint remains unresolved."
+evidence: "PUBLIC-WEIGHTS-2026-11-30.md"
 ---
 
 # GFX-004: Generative image enhancement
@@ -18,7 +18,7 @@ evidence: "EXPERIMENT-2026-11-30.md"
 | Field | Value |
 | --- | --- |
 | Dependency | Suitable model/backend, permitted use, product scope and an offline comparison |
-| Evidence | [Local adapter/fixture record](EXPERIMENT-2026-11-30.md); no generative model run or timing |
+| Evidence | [Public-weight measurements](PUBLIC-WEIGHTS-2026-11-30.md) and [original MLX-DLSS adapter/fixtures](EXPERIMENT-2026-11-30.md) |
 
 ## Current assessment — 2026-11-29
 
@@ -35,12 +35,10 @@ or guarantee physically correct lighting, identity or text.
 
 The human selected generative enhancement as the primary objective and
 authorized [the first bounded runtime experiment](HANDOFF-2026-11-30.md)
-in a separate session. GFX-001–003 are not prerequisites. The next deliverable
-is actual before/after images with local inference measurements, followed by
-human review. The [local preparation record](EXPERIMENT-2026-11-30.md) now
-documents the pinned executable adapter and runtime/image controls. This is
-a prototype milestone only: a permitted checkpoint, actual processed images
-and model time/memory remain missing; the first experiment is not complete.
+in a separate session. GFX-001–003 are not prerequisites. The [preparation record](EXPERIMENT-2026-11-30.md) documents the
+MLX-DLSS adapter and fixture controls. The [public-weight experiment](PUBLIC-WEIGHTS-2026-11-30.md)
+reports the evaluated alternative, scene comparisons and local timings.
+The original NVIDIA model and avatar appearance review remain pending.
 
 ## Candidates and limits
 
@@ -84,7 +82,7 @@ local, without Aurora-only shared metadata or signalling.
 ## Acceptance checklist
 
 - [ ] Permitted model use, dependency conditions and fork product scope resolved.
-- [ ] Original/result demo comparisons and local M3 Max timings recorded.
+- [x] Original/result comparisons and M3 Max timings recorded for the interior and exterior with InstructPix2Pix. The avatar output was withheld.
 - [ ] Identity, lettering, patterns and material fidelity evaluated.
 - [ ] Motion sequences checked for flicker and coherence.
 - [ ] Memory and GPU contention measured with Aurora rendering concurrently.
