@@ -15,8 +15,7 @@ MetalFX reconstruction alone does not provide it.
 
 The [GFX epic](fork-docs/epics/apple-silicon-graphics/README.md) contains the
 analysis, decisions, shared validation plan and separate GFX-001 through
-GFX-004 folders. GFX-001 is the first prepared implementation task. All four
-remain research only: no prototype, local benchmark or human validation.
+GFX-004 folders. The [GFX-004 still experiment](fork-docs/epics/apple-silicon-graphics/tasks/GFX-004/PUBLIC-WEIGHTS-2026-11-30.md) has local M3 Max measurements and two reviewable scene edits. Human appearance review remains pending.
 The epic records the official no-AI product claim and unresolved model-use
 and distribution questions before a runtime feature is chosen.
 

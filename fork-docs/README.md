@@ -13,7 +13,7 @@ personal research to the upstream `docs/` wiki catalogue.
 
 | Epic | Research status | Implementation status | Next task |
 | --- | --- | --- | --- |
-| [Apple Silicon graphics](epics/apple-silicon-graphics/README.md) | Initial analysis recorded | No prototype or local measurements | [GFX-001: native MetalFX temporal reconstruction](epics/apple-silicon-graphics/tasks/GFX-001/README.md) |
+| [Apple Silicon graphics](epics/apple-silicon-graphics/README.md) | Official graphics baseline updated on 2026-12-01 | GFX-004 stills measured on the M3 Max | [Review the two GFX-004 comparisons](epics/apple-silicon-graphics/tasks/GFX-004/PUBLIC-WEIGHTS-2026-11-30.md) |
 
 ## Keeping the records useful
 

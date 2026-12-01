@@ -4,10 +4,7 @@
 
 ## Evidence available now
 
-Only source review and external reports. There are no local MetalFX support
-results, model outputs, M3 Max performance measurements, demo captures or
-human acceptance records for these proposed features. Documentation checks
-must not be reported as renderer tests.
+The [GFX-004 experiment](tasks/GFX-004/PUBLIC-WEIGHTS-2026-11-30.md) records the three synthetic fixtures, the two reviewable edits, the withheld avatar and local time and memory measurements. Human appearance review remains open. These measurements were taken before the 2026-12-01 upstream merge.
 
 ## Reproducible experiment record
 

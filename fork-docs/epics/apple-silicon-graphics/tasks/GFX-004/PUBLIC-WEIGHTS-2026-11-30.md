@@ -68,10 +68,10 @@ runs used the supplied safety checker and produced the same decision
 on the avatar. Timing variation and the earlier run's warm caches limit
 hardware comparisons.
 
-The reviewable panels are `interior-comparison.png` and
-`exterior-comparison.png` under the worktree's ignored
-`.scratch/gfx-004/pix2pix-review/`. The same directory contains the full
-`measurements.json`. The checkpoint lives in
+The two review panels are included here for inspection from a clean checkout. Each shows the original, the edit and the absolute RGB difference amplified fourfold. [Interior](interior-comparison.png) · [Exterior](exterior-comparison.png).
+
+The task worktree retains the raw `measurements.json` under its ignored
+`.scratch/gfx-004/pix2pix-review/` directory. The checkpoint lives in
 `.scratch/gfx-004/models/instruct-pix2pix/31519b5cb02a7fd89b906d88731cd4d6a7bbf88d/`.
 See the reproduction instructions to regenerate these files on another Mac.
 
