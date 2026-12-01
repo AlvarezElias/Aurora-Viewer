@@ -5,9 +5,9 @@ area: "Neural rendering"
 stage: "measured"
 interest: "Primary"
 researched: "2026-11-22"
-updated: "2026-11-30"
-summary: "InstructPix2Pix ran on the M3 Max. Two scene edits are reviewable and the safety checker withheld the avatar. MLX-DLSS still needs a permitted checkpoint."
-next_step: "Review the scene edits and fidelity losses before considering another candidate. The MLX-DLSS checkpoint remains unresolved."
+updated: "2026-12-01"
+summary: "The InstructPix2Pix still experiment is closed with a negative result. Interactive generative rendering is deferred."
+next_step: "Reopen the still experiment if a usable checkpoint with documented permission becomes available for MLX-DLSS, or a different candidate directly addresses the measured failures."
 evidence: "PUBLIC-WEIGHTS-2026-11-30.md"
 ---
 
@@ -20,7 +20,22 @@ evidence: "PUBLIC-WEIGHTS-2026-11-30.md"
 | Dependency | Suitable model/backend, permitted use, product scope and an offline comparison |
 | Evidence | [Public-weight measurements](PUBLIC-WEIGHTS-2026-11-30.md) and [original MLX-DLSS adapter/fixtures](EXPERIMENT-2026-11-30.md) |
 
-## Current assessment — 2026-11-29
+## Disposition on 2026-12-01
+
+The first offline experiment is closed. Its stop criteria allow a negative result.
+At 512 × 320 the two reviewable scenes took 8.09 and 8.49 seconds per warm image
+on the M3 Max. The edits lost the red wall and changed the studded panel pattern.
+The safety checker withheld the avatar, leaving facial identity unevaluated.
+These observations rule out advancing this candidate to motion or live rendering.
+The comparisons remain available for human review. [Measurements and panels](PUBLIC-WEIGHTS-2026-11-30.md)
+
+The broader viewer feature is deferred. On 2026-12-01 the MLX-DLSS project
+still required user-supplied weights. Our review found no publisher-provided
+small checkpoint with documented permission for this use on macOS. The
+existing three fixtures and runner can be reused if that input becomes
+available. [MLX-DLSS model requirements](https://github.com/iamwavecut/MLX-DLSS#weights)
+
+## Initial assessment — 2026-11-29
 
 [The refreshed feasibility review](FEASIBILITY-2026-11-29.md) distinguishes official NVIDIA support, MetalFX features and community MLX/Metal inference. A bounded offline comparison is plausible after resolving model use; no local model run, M3 Max timing or live-viewer integration is claimed. GFX-001 and GFX-003 results do not substitute for this task.
 
