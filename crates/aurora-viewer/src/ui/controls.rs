@@ -2655,6 +2655,7 @@ mod tests {
         let views = SavedViews::default();
         let view = View {
             zoom: 0.5,
+            lens_fov: crate::camera::DEFAULT_FOV,
             roll: 0.0,
             preset: CameraPreset::Rear,
             shots: &[],
@@ -2806,6 +2807,7 @@ mod tests {
             self.time += 0.1;
             let view = View {
                 zoom: 0.5,
+                lens_fov: crate::camera::DEFAULT_FOV,
                 roll: 0.0,
                 preset: CameraPreset::Rear,
                 shots: &[],
@@ -3229,6 +3231,7 @@ mod tests {
         let views = SavedViews::default();
         let view = View {
             zoom: 0.5,
+            lens_fov: crate::camera::DEFAULT_FOV,
             roll: 0.0,
             preset: CameraPreset::Rear,
             shots: &[],
