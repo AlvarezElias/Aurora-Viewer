@@ -2,13 +2,13 @@
 id: "GFX-004"
 title: "Generative image enhancement"
 area: "Neural rendering"
-stage: "analysed"
+stage: "measured"
 interest: "Primary"
 researched: "2026-11-22"
-updated: "2026-11-23"
-summary: "Explore changes to apparent lighting, skin, materials and detail."
-next_step: "Check permitted model use and compare synthetic demo images with local M3 Max measurements."
-evidence: ""
+updated: "2026-11-30"
+summary: "InstructPix2Pix ran on the M3 Max. Two scene edits are reviewable and the safety checker withheld the avatar. MLX-DLSS still needs a permitted checkpoint."
+next_step: "Review the scene edits and fidelity losses before considering another candidate. The MLX-DLSS checkpoint remains unresolved."
+evidence: "PUBLIC-WEIGHTS-2026-11-30.md"
 ---
 
 # GFX-004: Generative image enhancement
@@ -18,7 +18,11 @@ evidence: ""
 | Field | Value |
 | --- | --- |
 | Dependency | Suitable model/backend, permitted use, product scope and an offline comparison |
-| Evidence | External reports only; no local inference or M3 Max measurements |
+| Evidence | [Public-weight measurements](PUBLIC-WEIGHTS-2026-11-30.md) and [original MLX-DLSS adapter/fixtures](EXPERIMENT-2026-11-30.md) |
+
+## Current assessment — 2026-11-29
+
+[The refreshed feasibility review](FEASIBILITY-2026-11-29.md) distinguishes official NVIDIA support, MetalFX features and community MLX/Metal inference. A bounded offline comparison is plausible after resolving model use; no local model run, M3 Max timing or live-viewer integration is claimed. GFX-001 and GFX-003 results do not substitute for this task.
 
 ## Outcome
 
@@ -26,6 +30,15 @@ Evaluate neural changes to apparent lighting, skin, materials and fine detail.
 Preserve an immediate original/result comparison and an off switch. The effect
 changes displayed pixels; it does not recover original high-resolution assets
 or guarantee physically correct lighting, identity or text.
+
+## Active focus — 2026-11-30
+
+The human selected generative enhancement as the primary objective and
+authorized [the first bounded runtime experiment](HANDOFF-2026-11-30.md)
+in a separate session. GFX-001–003 are not prerequisites. The [preparation record](EXPERIMENT-2026-11-30.md) documents the
+MLX-DLSS adapter and fixture controls. The [public-weight experiment](PUBLIC-WEIGHTS-2026-11-30.md)
+reports the evaluated alternative, scene comparisons and local timings.
+The original NVIDIA model and avatar appearance review remain pending.
 
 ## Candidates and limits
 
@@ -69,7 +82,7 @@ local, without Aurora-only shared metadata or signalling.
 ## Acceptance checklist
 
 - [ ] Permitted model use, dependency conditions and fork product scope resolved.
-- [ ] Original/result demo comparisons and local M3 Max timings recorded.
+- [x] Original/result comparisons and M3 Max timings recorded for the interior and exterior with InstructPix2Pix. The avatar output was withheld.
 - [ ] Identity, lettering, patterns and material fidelity evaluated.
 - [ ] Motion sequences checked for flicker and coherence.
 - [ ] Memory and GPU contention measured with Aurora rendering concurrently.

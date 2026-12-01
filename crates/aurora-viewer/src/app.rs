@@ -1583,6 +1583,21 @@ fn wanted_opacity(settings: &Settings) -> ui::surface_opacity::Opacity {
 /// graphics level first, so that the single settings after it still change
 /// it. Applied at start, and again after a new profile's level is chosen.
 fn apply_test_overrides(settings: &mut Settings) {
+    // GFX-004 fixture captures must not inherit a prior demo's portrait lens,
+    // photo effects or avatar display exceptions. This affects only synthetic
+    // offline captures; no asset permission rule or shared setting is relaxed.
+    if std::env::var_os("AURORA_DEMO").is_some()
+        && std::env::var_os("AURORA_CAPTURE").is_some()
+        && std::env::var_os("AURORA_DEMO_GFX004").is_some()
+    {
+        settings.camera = Default::default();
+        settings.dof = Default::default();
+        settings.dof.enabled = false;
+        settings.snapshot = Default::default();
+        settings.complexity_mode = 0;
+        settings.render_exceptions.clear();
+        log::info!("GFX-004 capture defaults: default camera/photo lens, depth of field off, synthetic avatars fully eligible");
+    }
     settings.volumetric_clouds = clouds_choice(
         std::env::var("AURORA_CLOUDS").ok().as_deref(),
         crate::demo::clouds::scenario().is_some(),

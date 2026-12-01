@@ -472,6 +472,7 @@ the background still applies outside screenshots.
 | `AURORA_CAPTURE=<file.png>` | Saves a screenshot of the frame |
 | `AURORA_CAPTURE_FRAMES=<n>` | Frame captured (240 by default) |
 | `AURORA_CAPTURE_EXIT=1` | Quits after the screenshot |
+| `AURORA_DEMO_GFX004=1` | Fixed lens/photo defaults and avatar visibility for synthetic generative fixtures |
 | `AURORA_DEMO_RENDER_TEXTURE=1` | Captures the demo world through a caller-owned render target |
 | `AURORA_DEMO_XR_DEVICE=1` | Uses OpenXR-compatible Vulkan initialization for the Linux demo |
 | `AURORA_OPENXR_LOADER=<path>` | Explicit macOS OpenXR loader dylib for runtime tests |
@@ -490,6 +491,14 @@ the background still applies outside screenshots.
 | `AURORA_DEMO_WORLD_LOOK=<look>[+<look>…][:window]` | The world filters switched on with those looks, on the whole 3D view outside the photo mode, and their window (see Details) |
 | `AURORA_DEMO_CONTROLS=camera\|roll\|movement\|compact\|compact-move\|classic\|views\|classic-views\|position\|classic-position\|free\|free-compact` | The Controls window open on a tab, the Legacy Viewer's two windows, a view saved and given back, the camera position window, or driving the photo window's free camera |
 | `AURORA_DEMO_CAMERA_PRESETS=save\|apply\|object\|pick[-…]` | The viewfinder's camera presets: saved on the avatar, a place and an object, applied, or the object chosen in the scene |
+
+`AURORA_DEMO_GFX004`: only with both demo mode and `AURORA_CAPTURE`, resets the
+launch's camera and photo options to defaults, disables depth of field and
+clears avatar display exceptions/mode in memory. Combine it with explicit
+`AURORA_DEMO_CAM`, graphics and synthetic scene options. This prevents a prior
+demo's portrait lens, photo filters or avatar silhouettes from contaminating
+the offline still fixtures. Shared Preferences are not changed; no grid asset
+or permission rule is affected. The external harness is `scripts/gfx-004/`.
 
 `AURORA_DEMO_RENDER_TEXTURE`: with demo mode and `AURORA_CAPTURE`, the capture
 frame draws the full world into a caller-owned GPU texture instead of acquiring
