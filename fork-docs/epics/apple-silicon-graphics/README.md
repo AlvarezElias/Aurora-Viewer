@@ -21,11 +21,13 @@ generative relighting.
 
 This index describes the work present on personal `develop`. The native MetalFX prototype and denoising investigations also have separate task branches.
 
+[Start here when resuming this work](HANDOFF.md).
+
 ## Tasks
 
 | ID | Task | Research | Implementation | Dependency / next gate |
 | --- | --- | --- | --- | --- |
-| [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | Measured on the feature branch | Experimental on `feat/gfx-001-metalfx` | Recheck against the updated TAA baseline if resumed. The earlier comparison did not establish a visual or throughput benefit. |
+| [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | Measured on the feature branch | Experimental on `feat/gfx-001-metalfx` | Retest the outfit portrait correction, investigate remaining scaler rebuilds, and measure windowed versus full-screen behavior. See the handoff. |
 | [GFX-002](tasks/GFX-002/README.md) | Native frame interpolation | Analysed | Not started | Reuse GFX-001 input/interoperability work; design UI composition and frame pacing |
 | [GFX-003](tasks/GFX-003/README.md) | Neural denoising for lighting | Two SSIL candidates tested | Offline on `codex/gfx-003-upstream-validation` | Both candidates exceeded the existing filter’s error. A new experiment needs a different hypothesis. |
 | [GFX-004](tasks/GFX-004/README.md) | Generative image enhancement | Measured on M3 Max | Offline candidate closed, interactive feature deferred | [Review the two scene edits](tasks/GFX-004/PUBLIC-WEIGHTS-2026-11-30.md). Reopen for a permitted checkpoint or a candidate that addresses the fidelity losses and cost. |
