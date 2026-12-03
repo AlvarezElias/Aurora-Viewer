@@ -5,10 +5,10 @@ area: "Reconstruction"
 stage: "measured"
 interest: "High"
 researched: "2026-11-22"
-updated: "2026-11-27"
-summary: "Viewer path and fourteen offline cases pass; bounded GPU/memory comparison recorded, with no visible improvement reported by the human."
-next_step: "GFX-001 remains experimental. Continue separately with GFX-003 at the human’s request."
-evidence: "MEASUREMENTS-2026-11-27.md"
+updated: "2026-12-03"
+summary: "The outfit studio reproduced MetalFX camera hitches. Deferring the preview reduced hitches during camera motion, with scaler rebuilds remaining at rest."
+next_step: "Retest the corrected outfit studio with the human, then investigate preserving the live scaler across preview captures and profile windowed versus full-screen display."
+evidence: "OUTFIT-STUDIO-2026-12-03.md"
 ---
 
 # GFX-001: Native MetalFX temporal reconstruction
@@ -65,6 +65,12 @@ frames; a separate human-validation launch continues drawing normally.
 The human found no visible improvement and requested the quality control
 directly below antialiasing. The option remains experimental. GFX-002 remains
 unstarted, and the human selected GFX-003 as the next independent task.
+
+## Outfit portrait follow-up
+
+The human reported camera stutter in the outfit portrait with the background
+removed and a reconstruction-quality effect visible in full screen.
+[Reproduction and first correction](OUTFIT-STUDIO-2026-12-03.md)
 
 ## Outcome
 
