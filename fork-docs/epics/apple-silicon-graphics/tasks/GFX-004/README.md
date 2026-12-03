@@ -5,7 +5,7 @@ area: "Neural rendering"
 stage: "measured"
 interest: "Primary"
 researched: "2026-11-22"
-updated: "2026-12-01"
+updated: "2026-12-03"
 summary: "The InstructPix2Pix still experiment is closed with a negative result. Interactive generative rendering is deferred."
 next_step: "Reopen the still experiment if a usable checkpoint with documented permission becomes available for MLX-DLSS, or a different candidate directly addresses the measured failures."
 evidence: "PUBLIC-WEIGHTS-2026-11-30.md"
@@ -34,6 +34,13 @@ still required user-supplied weights. Our review found no publisher-provided
 small checkpoint with documented permission for this use on macOS. The
 existing three fixtures and runner can be reused if that input becomes
 available. [MLX-DLSS model requirements](https://github.com/iamwavecut/MLX-DLSS#weights)
+
+## Follow-up on 2026-12-03
+
+The human reaffirmed in-viewer neural rendering as the product objective.
+The failed InstructPix2Pix experiment remains closed. The next technical
+candidate, frame budget and evaluation plan are in the
+[neural lighting follow-up](NEURAL-LIGHTING-2026-12-03.md).
 
 ## Initial assessment — 2026-11-29
 
