@@ -101,6 +101,10 @@ fn same(a: vec3<f32>, b: vec3<f32>) -> bool {
 }
 ";
     for name in [
+        "studio_gain",
+        "studio_lobe",
+        "studio_panel",
+        "studio_specular",
         "studio_irradiance",
         "diffuse_fill",
         "projector_walk",
@@ -620,4 +624,58 @@ fn rule(v: vec4<f32>) -> f32 {
     assert_eq!(r[1], r[3]);
     assert_eq!(r[0], r[4]);
     assert!((r[5] - (r[0] + r[1]) * 0.5).abs() < 1e-5);
+}
+
+#[test]
+fn studio_panels_follow_the_reflected_direction_and_roughness_gpu() {
+    let source = surroundings(&crate::common_wgsl().replace("\r\n", "\n"))
+        + "
+fn rule(v: vec4<f32>) -> f32 {
+    frame.cam_right = vec4<f32>(1.0, 0.0, 0.0, v.x);
+    frame.cam_up = vec4<f32>(0.0, 1.0, 0.0, 0.0);
+    reflection_probe = v.w > 0.0;
+    let key = normalize(vec3<f32>(-0.76, 0.63, 0.72));
+    return studio_specular(key * v.z, v.y, vec2<f32>(0.25)).r;
+}";
+    let cases = [
+        [1.0, 0.05, 1.0, 0.0],
+        [1.0, 0.6, 1.0, 0.0],
+        [1.0, 1.0, 1.0, 0.0],
+        [0.0, 0.05, 1.0, 0.0],
+        [1.0, 0.05, -1.0, 0.0],
+        [1.0, 0.05, 1.0, 1.0],
+        [-1.0, 0.05, 1.0, 0.0],
+    ];
+    let Some(r) = evaluate(&source, &cases) else {
+        return;
+    };
+    assert!(r[0] > r[1] && r[1] > 0.0);
+    assert!(r[2..].iter().all(|&value| value == 0.0));
+}
+
+#[test]
+fn studio_texture_detail_preserves_flat_colour_and_alpha_edges_gpu() {
+    let object = crate::object_wgsl().replace("\r\n", "\n");
+    let source = shader_function(&object, "studio_detail", &[])
+        + &shader_function(&object, "studio_reconstruct", &[])
+        + "
+fn rule(v: vec4<f32>) -> f32 {
+    let c = vec4<f32>(vec3<f32>(0.5), 1.0);
+    let p = vec4<f32>(vec3<f32>(v.x), v.y);
+    return studio_reconstruct(c, p, p, p, p, v.z, v.w > 0.0).r;
+}";
+    let cases = [
+        [0.5, 1.0, 1.0, 1.0],
+        [0.46, 1.0, 1.0, 1.0],
+        [0.54, 1.0, 1.0, 1.0],
+        [0.46, 0.0, 1.0, 1.0],
+        [0.46, 1.0, 0.0, 1.0],
+        [0.46, 1.0, 1.0, 0.0],
+    ];
+    let Some(r) = evaluate(&source, &cases) else {
+        return;
+    };
+    assert_eq!([r[0], r[3], r[4]], [0.5; 3]);
+    assert!(r[1] > r[5] && r[5] > 0.5 && r[1] <= 0.555);
+    assert!((0.445..0.5).contains(&r[2]));
 }

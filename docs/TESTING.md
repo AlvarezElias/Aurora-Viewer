@@ -554,6 +554,10 @@ for studio. With `AURORA_DEMO_PROJECTOR=cluster` compare the posts and
 floor from a fixed camera. In mode 2 the right half gains warm key, cool
 fill and rim light. Check that the interface and sky are unchanged by the
 direct lighting. Exposure and reflections can respond to the lit scene.
+With `AURORA_DEMO_PBR_METAL=1`, check the softbox highlights on the
+three spheres and the masked cube. With `AURORA_DEMO_CLASSIC=1`, inspect
+the baked face and clothing at close range and during camera motion.
+The studio control includes texture detail and needs no ray tracing.
 
 `AURORA_DEMO_GFX004`: only with both demo mode and `AURORA_CAPTURE`, resets the
 launch's camera and photo options to defaults, disables depth of field and

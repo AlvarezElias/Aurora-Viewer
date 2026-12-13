@@ -2129,12 +2129,66 @@ fn eval_material(in: VsOut, front: bool) -> Material {
     return avatar_snow_on(avatar_wet_on(eval_material_base(in, front), in), in, front, d);
 }
 
+// Frozen luminance residual, trained on synthetic weave and edge samples.
+fn studio_detail(curve: f32, slope: f32, axis: f32) -> f32 {
+    let h0 = max(vec4<f32>(0.0),
+        curve * vec4<f32>(-0.5423546, 0.5197781, -0.7601244, -0.3311063) +
+        slope * vec4<f32>(0.3278821, 0.0704235, -0.0970538, -0.5611795) +
+        axis * vec4<f32>(0.0618856, 0.0956391, -0.0186284, 0.0622439) +
+        vec4<f32>(-0.5296841, 0.6467282, 0.4202518, -0.2675020));
+    let h1 = max(vec4<f32>(0.0),
+        curve * vec4<f32>(-0.1391216, -1.9169934, 0.7195995, 0.7836972) +
+        slope * vec4<f32>(-0.2007120, 0.1292384, 0.1036925, 0.0239723) +
+        axis * vec4<f32>(0.1704440, -0.0963629, -0.0494731, -0.0413360) +
+        vec4<f32>(0.2799720, 0.2722523, -0.4664178, 0.2199870));
+    return 0.0360438 + dot(h0, vec4<f32>(-0.3411631, 0.5194496, -0.4173928, 0.2992834))
+        + dot(h1, vec4<f32>(-0.0305732, -0.8378888, -0.5063830, 0.2388587));
+}
+
+fn studio_reconstruct(base: vec4<f32>, l: vec4<f32>, r: vec4<f32>, t: vec4<f32>, b: vec4<f32>,
+                      gain: f32, worn: bool) -> vec3<f32> {
+    let alpha = abs(vec4<f32>(l.a,r.a,t.a,b.a) - vec4<f32>(base.a));
+    if (any(alpha > vec4<f32>(0.05))) { return base.rgb; }
+    let y = vec3<f32>(0.2126, 0.7152, 0.0722);
+    let c = dot(base.rgb, y);
+    let lr = dot(l.rgb + r.rgb, y);
+    let tb = dot(t.rgb + b.rgb, y);
+    let slope = abs(dot(l.rgb-r.rgb, y)) + abs(dot(t.rgb-b.rgb, y));
+    let delta = c - 0.25 * (lr + tb);
+    let prediction = studio_detail(abs(delta)*10.0, slope, abs(lr-tb));
+    let amount = min(clamp(prediction*0.1, 0.0, 0.055), 1.25 * abs(delta));
+    let fade = 1.0 - smoothstep(0.18, 0.55, slope + abs(delta));
+    let change = sign(delta) * amount * fade * gain * select(0.7, 1.0, worn);
+    return min(vec3<f32>(1.0), base.rgb * (1.0 + clamp(change / max(c, 0.04), -0.22, 0.22)));
+}
+
+// Work in the texture's own coordinates before tint, lighting and fog.
+// Explicit gradients keep all taps on the same mip across the split.
+// Preserve alpha and suppress halos at hair cards and atlas boundaries.
+fn studio_texel(in: VsOut, rec: DrawRecord, base: vec4<f32>) -> vec3<f32> {
+    let gain = studio_gain(in.clip.xy);
+    let u = dpdx(in.uv);
+    let v = dpdy(in.uv);
+    if (gain == 0.0 || hud_pass || rec.tex.x == 0u ||
+        (rec.flags.x & (FLAG_FULLBRIGHT | FLAG_PORTAL_EFFECT | FLAG_EMISSIVE_MASK)) != 0u) {
+        return base.rgb;
+    }
+    let bias = exp2(frame_tex_lod_x());
+    let l = sample_tex_grad(rec.tex.x, in.uv-u, u*bias, v*bias);
+    let r = sample_tex_grad(rec.tex.x, in.uv+u, u*bias, v*bias);
+    let t = sample_tex_grad(rec.tex.x, in.uv-v, u*bias, v*bias);
+    let b = sample_tex_grad(rec.tex.x, in.uv+v, u*bias, v*bias);
+    let worn = (rec.flags.x & (FLAG_SKINNED | FLAG_ANCHORED)) != 0u;
+    return studio_reconstruct(base, l, r, t, b, gain, worn);
+}
+
 fn eval_material_base(in: VsOut, front: bool) -> Material {
     portal_clip(records[in.record], in.world_pos);
     rez_fw = fwidth(in.world_pos);
     let rec = records[in.record];
     var m: Material;
-    let base_s = sample_tex(rec.tex.x, in.uv);
+    let raw = sample_tex(rec.tex.x, in.uv);
+    let base_s = vec4<f32>(studio_texel(in, rec, raw), raw.a);
     // each map with its own transform (legacy and PBR materials). A map the
     // face does not have is the one texel of its reserved texture
     // (textures.rs: WHITE 0, and FLAT_NORMAL 1, which nothing below uses
@@ -2371,6 +2425,10 @@ fn legacy_light(col_in: vec3<f32>, base: vec3<f32>, unlit: f32, spec: vec4<f32>,
     // (specular_occlusion; its roughness from the glossiness, as the probe
     // level above); the sharp environment is a mirror's lobe, which that
     // occlusion leaves alone
+    if (frame.cam_right.w != 0.0 && spec.a > 0.0) {
+        let panel = studio_specular(r, 1.0 - clamp(spec.a, 0.0, 1.0), frag);
+        col += panel * spec.rgb * spec.a * screen_ao(frag);
+    }
     gloss_sky *= specular_occlusion(frag, r, 1.0 - spec.a, 1.0);
     if (spec.a > 0.0) {
         let l = normalize(frame.sun_dir.xyz);

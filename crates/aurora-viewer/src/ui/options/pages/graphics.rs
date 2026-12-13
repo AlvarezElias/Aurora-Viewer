@@ -1488,7 +1488,7 @@ fn image(cx: &mut Cx) {
     cx.group(tr!("ui-options-neural-rendering"), |cx| {
         cx.experimental().wide().keywords("neural rendering studio relighting").combo(
             tr!("ui-options-studio-light"),
-            tr!("ui-options-studio-light-help"),
+            tr!("ui-options-studio-materials-help"),
             &field!(neural_studio),
             &[
                 (0, tr!("ui-options-disabled")),

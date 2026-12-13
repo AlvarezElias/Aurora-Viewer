@@ -1908,7 +1908,7 @@ pub struct RenderSettings {
     pub ao_method: AoMethod,
     /// Mac fork's indirect-light filter: standard, learned, or split comparison.
     pub neural_ssil: u8,
-    /// Diffuse studio light in the main view. Negative selects right half only.
+    /// Studio lighting and texture detail in the main view. Negative selects right half only.
     pub studio_gain: f32,
     /// With GTAO: its occlusion as a visibility bitmask and one bounce of
     /// light from the surfaces around (gtao.rs, `main_bitmask`).
