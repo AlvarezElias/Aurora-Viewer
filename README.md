@@ -28,6 +28,13 @@ A Vulkan renderer, a clean interface, and the Second Life you already know.
 Personal fork: [workflow](FORK_WORKFLOW.md), [wishlist](WISHLIST.md) and
 [research epics](fork-docs/README.md). These records do not describe additional
 features in the official downloads.
+
+The personal Mac build includes optional [neural rendering](fork-docs/epics/apple-silicon-graphics/tasks/GFX-004/AVATAR-2026-12-13.md)
+under Preferences › Graphics › Image. The shader models run locally and
+are off by default. Studio lighting also controls reflections and texture
+contrast on the material branch. The downloadable upstream builds have
+their own [AI policy](#ai-use).
+
 See [working together](fork-docs/COLLABORATION.md) for project skills, the
 reviewer and the generated research presentation.
 
@@ -1462,9 +1469,9 @@ the grid, a project manager, a community manager and moderators. Some
 contributors use AI coding assistants to help write code, and we say so
 openly.
 
-- **No AI in the viewer you download**: no AI feature, no AI model, nothing
+- **No AI in the official downloads**: no AI feature, no AI model, nothing
   sent to an AI service.
-- **AI never sees your password**: the AI tools run only on the developers'
+- **AI never sees your password**: the AI coding tools run only on the developers'
   computers while they write code. Your password goes from your computer to
   the grid you log in to (Linden Lab, for Second Life), and nowhere else.
 - **[AGENTS.md](AGENTS.md) is not part of the viewer**: it holds the

@@ -17519,7 +17519,12 @@ What the inventory must show with these scenarios:
   (`features.x`, `.y`), `8` the weather fog's mode (`fog_look[2].w`),
   `10` the coloured sky ambient and the mip bias (`sky_obj_light.w`,
   `tex_lod.x`), `20` a mirror in the frame or none, `40` the probes on or
-  off (`probe_set.enabled`). Default: all of them (`7f`). `off`: none,
+  off (`probe_set.enabled`). All groups are requested by default (`7f`).
+  On the personal macOS fork a scene with sun shadows disabled always
+  reads that switch from the frame uniform to avoid a Metal compiler
+  failure. It uses `7d` when all groups are requested. Water still uses
+  its requested mask. Check both sets for refusals in the log.
+  `off` requests none of the extra groups,
   the first folding alone. `alt`: none while the seconds of the clock,
   divided by five, are even (the seconds `AURORA_PIPELINE_FOLD=alt` draws
   generic), the groups asked for otherwise; `alt:41` alternates the

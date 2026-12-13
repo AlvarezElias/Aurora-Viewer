@@ -133,7 +133,7 @@ vendor's terms and must not be redistributed. This epic includes no weights,
 runtime binaries or approved model-distribution plan. Recheck those conditions
 and Aurora's dependency rules before incorporating anything.
 
-The current [README](../../../README.md) also describes official downloads
-as having no AI feature or model. This research is a personal-fork proposal,
-not a change to that official policy. See [DECISIONS.md](DECISIONS.md) for
-the unresolved scope and distribution questions before runtime work.
+The [official download policy](../../../README.md#ai-use) remains separate
+from the personal Mac fork. Its optional [studio and indirect-light shaders](tasks/GFX-004/AVATAR-2026-12-13.md)
+use locally trained synthetic coefficients. The distribution questions in
+[DECISIONS.md](DECISIONS.md) still apply to external model weights.

@@ -7,8 +7,8 @@ interest: "Primary"
 researched: "2026-11-22"
 updated: "2026-12-13"
 summary: "Optional studio lighting, glossy reflections, texture detail and indirect-light filtering on macOS."
-next_step: "Compare motion, coloured lighting and GPU time against the standard filter."
-evidence: "MATERIALS-2026-12-13.md"
+next_step: "Compare skin, eyes, facial hair, garments and accessories in motion while preserving the same avatar."
+evidence: "AVATAR-2026-12-13.md"
 ---
 
 # GFX-004: Generative image enhancement
@@ -22,6 +22,16 @@ evidence: "MATERIALS-2026-12-13.md"
 | Dependency | Suitable model/backend, permitted use, product scope and an offline comparison |
 | Evidence | [Public-weight measurements](PUBLIC-WEIGHTS-2026-11-30.md) and [original MLX-DLSS adapter/fixtures](EXPERIMENT-2026-11-30.md) |
 
+## Current scope on 2026-12-13
+
+[Avatar material goals and human checks](AVATAR-2026-12-13.md) describe
+the live options, identity constraints and the separate performance report.
+The integrated milestone covers the original studio and indirect-light
+options through `aead6dae1`. The material extension at `bcd884b27` and
+[Metal fix](../../METAL-FOLD-2026-12-13.md) are local branch work.
+
+The remaining sections record the separate whole-image experiment.
+
 ## Disposition on 2026-12-01
 
 The first offline experiment is closed. Its stop criteria allow a negative result.
@@ -31,7 +41,7 @@ The safety checker withheld the avatar, leaving facial identity unevaluated.
 These observations rule out advancing this candidate to motion or live rendering.
 The comparisons remain available for human review. [Measurements and panels](PUBLIC-WEIGHTS-2026-11-30.md)
 
-The broader viewer feature is deferred. On 2026-12-01 the MLX-DLSS project
+Whole-image generative processing remains deferred. On 2026-12-01 the MLX-DLSS project
 still required user-supplied weights. Our review found no publisher-provided
 small checkpoint with documented permission for this use on macOS. The
 existing three fixtures and runner can be reused if that input becomes
@@ -55,7 +65,7 @@ Preserve an immediate original/result comparison and an off switch. The effect
 changes displayed pixels; it does not recover original high-resolution assets
 or guarantee physically correct lighting, identity or text.
 
-## Active focus — 2026-11-30
+## First research direction — 2026-11-30
 
 The human selected generative enhancement as the primary objective and
 authorized [the first bounded runtime experiment](HANDOFF-2026-11-30.md)
@@ -103,7 +113,7 @@ inference can lose detail or consistency; skipping frames is not automatically
 a valid optimization. Preserve creator permissions and keep all enhancement
 local, without Aurora-only shared metadata or signalling.
 
-## Acceptance checklist
+## Whole-image experiment checklist
 
 - [ ] Permitted model use, dependency conditions and fork product scope resolved.
 - [x] Original/result comparisons and M3 Max timings recorded for the interior and exterior with InstructPix2Pix. The avatar output was withheld.

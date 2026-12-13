@@ -1497,12 +1497,12 @@ fn image(cx: &mut Cx) {
             ],
         );
         if cx.s.neural_studio == 2 {
-            cx.note(tr!("ui-options-studio-split"));
+            cx.note(tr!("ui-options-studio-materials-split"));
         }
         cx.greyed(cx.s.neural_studio == 0);
         cx.wide().slider(
             tr!("ui-options-studio-strength"),
-            tr!("ui-options-studio-strength-help"),
+            tr!("ui-options-studio-materials-strength-help"),
             &field!(neural_studio_strength),
             0..=150,
             "%",

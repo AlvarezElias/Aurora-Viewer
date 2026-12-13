@@ -13,7 +13,7 @@ personal research to the upstream `docs/` wiki catalogue.
 
 | Epic | Research status | Implementation status | Next task |
 | --- | --- | --- | --- |
-| [Apple Silicon graphics](epics/apple-silicon-graphics/README.md) | Official graphics baseline updated on 2026-12-01 | GFX-001 integrated on develop · [upstream assessment](epics/apple-silicon-graphics/tasks/GFX-001/UPSTREAM.md). GFX-004 stills measured on the M3 Max | [Review the two GFX-004 comparisons](epics/apple-silicon-graphics/tasks/GFX-004/PUBLIC-WEIGHTS-2026-11-30.md) |
+| [Apple Silicon graphics](epics/apple-silicon-graphics/README.md) | M3 Max offline comparisons | MetalFX, studio lighting and indirect filtering on personal develop. [Material work](epics/apple-silicon-graphics/tasks/GFX-004/AVATAR-2026-12-13.md) and [Metal fix](epics/apple-silicon-graphics/METAL-FOLD-2026-12-13.md) on the local task branch | Review real outfits in motion and switch graphics presets. |
 
 ## Keeping the records useful
 
