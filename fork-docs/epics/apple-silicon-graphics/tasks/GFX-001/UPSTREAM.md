@@ -1,5 +1,7 @@
 # Outfit portrait stalls · upstream assessment
 
+**Update:** [Official renderer adopted](OFFICIAL-2026-12-13.md). Only the camera settling delay remains a possible independent contribution. The comparison below describes the previous fork.
+
 Reviewed 2026-12-13 against [official main at 9452ca6db](https://github.com/Aurora-Viewer/Aurora-Viewer/tree/9452ca6db5beb02390b864a5a9c9702923ef723d).
 No upstream issue, PR or validation is claimed here.
 
@@ -68,11 +70,3 @@ to the personal renderer. A direct cherry-pick would assume the wrong API.
    acceptance in a busy scene, windowed and fullscreen, before an upstream
    PR. Include only applicable code, tests and official task notes. Keep
    fork documentation, settings, probes and unrelated features out.
-
-## Next official synchronization of the fork
-
-Expect overlapping MetalFX modules. Decide which implementation to keep
-before merging a newer official baseline. Map the fork's saved AA 8 and
-quality to the official FSR plus MetalFX settings if adopting that path.
-Keep DLSS, the fallback and demo switch semantics intact. Retest saved
-profiles and the portrait before retiring either implementation.

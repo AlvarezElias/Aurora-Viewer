@@ -6,12 +6,14 @@ stage: "integrated"
 interest: "High"
 researched: "2026-11-22"
 updated: "2026-12-13"
-summary: "Reusing two MetalFX contexts removed recurring preview stalls in the offline portrait studio. The first preview still hit 70 ms."
+summary: "Official MetalFX with fork camera settling reduced preview work in motion. The former fork was steadier at rest."
 next_step: "Validate the portrait and first preview in a busy scene, then compare effective windowed and full-screen settings."
-evidence: "SCALER-REUSE-2026-12-13.md"
+evidence: "OFFICIAL-2026-12-13.md"
 ---
 
 # GFX-001: Native MetalFX temporal reconstruction
+
+[Current implementation and comparison](OFFICIAL-2026-12-13.md). Earlier prototype notes below are historical.
 
 [Epic](../../README.md) · [Analysis](../../ANALYSIS.md) · [Validation](../../VALIDATION.md)
 
