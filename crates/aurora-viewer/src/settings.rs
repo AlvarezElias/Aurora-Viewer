@@ -2079,6 +2079,11 @@ pub struct Settings {
     /// off by default; macOS 14.4 and later; aurora-render metalfx.rs). Like
     /// `metalfx`, this computer's.
     pub metalfx_reactive: bool,
+    /// Mac-only indirect lighting filter, independent of the quality preset.
+    pub neural_ssil: u8,
+    /// Saved and launch modes for the non-persistent command-line override.
+    #[serde(skip)]
+    pub neural_launch: Option<(u8, u8)>,
     /// The model DLSS draws with: 0 NVIDIA's choice per mode, 1 K, 2 L,
     /// 3 M (`aurora_render::DlssModel`). Like `dlss`, this computer's.
     pub dlss_model: u8,
@@ -3345,6 +3350,8 @@ impl Default for Settings {
             dlss: false,
             metalfx: false,
             metalfx_reactive: false,
+            neural_ssil: 0,
+            neural_launch: None,
             dlss_model: 0,
             dlss_rr: false,
             dlss_fg: false,
@@ -4322,6 +4329,9 @@ impl Settings {
         self.motion_blur.sanitize();
         self.game_control.sanitize();
         self.exposure = self.exposure.clamp(0.25, 4.0);
+        if self.neural_ssil > 2 {
+            self.neural_ssil = 0;
+        }
         self.screen_indirect_intensity = if self.screen_indirect_intensity.is_finite() {
             self.screen_indirect_intensity.clamp(0.0, 4.0)
         } else {
@@ -4633,6 +4643,11 @@ impl Settings {
     /// the photo quality raises them, no user name unless remembered.
     pub(crate) fn to_saved(&self) -> Settings {
         let mut copy = self.clone();
+        if let Some((saved, launch)) = copy.neural_launch.take()
+            && copy.neural_ssil == launch
+        {
+            copy.neural_ssil = saved;
+        }
         copy.remember_hover_account();
         copy.shared_autoresponse();
         copy.remember_chat_log_account();
@@ -4814,10 +4829,26 @@ impl Settings {
         self.normal_precision().high(true, traced)
     }
 
+    pub fn neural_override(&mut self, mode: Option<&str>) {
+        if cfg!(target_os = "macos")
+            && let Some(mode) = mode.and_then(|v| v.parse::<u8>().ok()).filter(|&v| v <= 2)
+        {
+            self.neural_launch.get_or_insert((self.neural_ssil, mode));
+            self.neural_ssil = mode;
+        }
+    }
+
     pub fn render_settings(&self) -> aurora_render::RenderSettings {
         use aurora_render::{AntiAliasing, AoMethod, FsrQuality, Tonemapper};
         let mut water_effects = self.water_effects.render();
         water_effects.particle_budget = self.max_particles;
+        // A single reversible override. Traced indirect replaces the screen
+        // bounce, so leave all other traced effects alone while comparing.
+        let neural = cfg!(target_os = "macos") && matches!(self.neural_ssil, 1 | 2);
+        let mut tracing = self.ray_tracing.render();
+        if neural {
+            tracing.indirect = false;
+        }
         aurora_render::RenderSettings {
             vr_gamma: self.camera.vr.gamma,
             vr_vibrancy: self.camera.vr.vibrancy,
@@ -4876,16 +4907,21 @@ impl Settings {
                 0
             },
             projector_shadow_limit: if self.projector_shadows { self.projector_shadow_limit } else { 0 },
-            ssao: self.ssao,
-            ao_method: if self.ao_method == 1 {
+            ssao: if neural { self.ssao.max(1) } else { self.ssao },
+            ao_method: if neural || self.ao_method == 1 {
                 AoMethod::Gtao {
                     quality: self.gtao_quality,
                 }
             } else {
                 AoMethod::Legacy
             },
-            screen_indirect: self.ao_method == 1 && self.screen_indirect_light,
-            screen_indirect_intensity: self.screen_indirect_intensity,
+            neural_ssil: if neural { self.neural_ssil } else { 0 },
+            screen_indirect: neural || (self.ao_method == 1 && self.screen_indirect_light),
+            screen_indirect_intensity: if neural && self.screen_indirect_intensity == 0.0 {
+                SCREEN_INDIRECT_INTENSITY
+            } else {
+                self.screen_indirect_intensity
+            },
             contact_shadows: self.contact_shadows,
             soft_shadows: self.soft_shadows,
             specular_aa: self.specular_aa,
@@ -4894,7 +4930,7 @@ impl Settings {
             probe_slots: self.probe_count.clamp(8, 256),
             ssr: self.ssr,
             normal_precision: self.normal_precision(),
-            ray_tracing: self.ray_tracing.render(),
+            ray_tracing: tracing,
             rt_tuning: self.rt_tuning(),
             // set each frame by the app while it rains
             rain_surfaces: false,
@@ -7321,6 +7357,37 @@ mod tests {
 
         assert!(loaded.window_fullscreen);
         let _ = std::fs::remove_dir_all(path.parent().expect("settings directory"));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn neural_comparison_is_reversible_and_launch_modes_do_not_leak() {
+        let mut settings = Settings {
+            ssao: 0,
+            ao_method: 0,
+            screen_indirect_light: false,
+            screen_indirect_intensity: 0.0,
+            ray_tracing: RayTracingSettings::DELUXE,
+            ..Settings::default()
+        };
+        let off = settings.render_settings();
+        assert_eq!(off.neural_ssil, 0);
+        settings.neural_override(Some("2"));
+        settings.neural_override(Some("2"));
+        let split = settings.render_settings();
+        assert!(split.screen_indirect && split.ssao > 0 && split.screen_indirect_intensity > 0.0);
+        assert!(matches!(split.ao_method, aurora_render::AoMethod::Gtao { .. }));
+        assert_eq!(split.neural_ssil, 2);
+        assert!(!split.ray_tracing.indirect && split.ray_tracing.shadows);
+        assert_eq!(settings.to_saved().neural_ssil, 0);
+        settings.neural_ssil = 1;
+        assert_eq!(settings.to_saved().neural_ssil, 1);
+        settings.neural_ssil = 0;
+        let restored = settings.render_settings();
+        assert_eq!(restored.ssao, off.ssao);
+        assert_eq!(restored.ao_method, off.ao_method);
+        assert_eq!(restored.screen_indirect, off.screen_indirect);
+        assert_eq!(restored.ray_tracing, off.ray_tracing);
     }
 
     #[test]

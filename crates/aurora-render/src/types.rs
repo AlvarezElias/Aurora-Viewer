@@ -1906,6 +1906,8 @@ pub struct RenderSettings {
     pub ssao: u8,
     /// How the occlusion `ssao` turns on is computed.
     pub ao_method: AoMethod,
+    /// Mac fork's indirect-light filter: standard, learned, or split comparison.
+    pub neural_ssil: u8,
     /// With GTAO: its occlusion as a visibility bitmask and one bounce of
     /// light from the surfaces around (gtao.rs, `main_bitmask`).
     pub screen_indirect: bool,
@@ -2017,6 +2019,7 @@ impl Default for RenderSettings {
             projector_shadow_limit: 2,
             ssao: 1,
             ao_method: AoMethod::Legacy,
+            neural_ssil: 0,
             screen_indirect: false,
             screen_indirect_intensity: 1.0,
             contact_shadows: false,

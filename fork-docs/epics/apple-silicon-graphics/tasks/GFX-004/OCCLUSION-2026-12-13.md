@@ -50,18 +50,21 @@ review. Keep this optional until real-scene quality and cost are established.
 
 ## Viewer
 
-The Apple Silicon build uses the official shader by default. To test the
-experiment on a closed viewer, start the standard executable from Terminal
-with the following per-launch overrides. The human controls any login.
+On macOS open Preferences › Graphics › Image › Neural rendering, or search
+for `neur`. The **Neural indirect light** menu works without restarting.
+Off uses the saved lighting. On and Compare temporarily enable GTAO
+and its screen-space bounce in place of traced indirect light. They use
+the default bounce strength if the stored strength is zero. Compare
+keeps the standard filter on the left and applies the neural one on the
+right using the same scene. The position is relative to the whole image,
+including tiled photos. The Mac shader reads the mode every frame.
+Other platforms keep the upstream shader.
 
-```sh
-AURORA_AO=gtao:2 AURORA_SSIL=1 AURORA_NEURAL_SSIL=1 "/Applications/Aurora Viewer.app/Contents/MacOS/aurora-viewer"
-```
-
-Use 0 for the neural switch to compare, or launch normally to clear all
-overrides. The learned filter replaces the final SSIL dispatch only. It
-does not enable indirect light, change saved preferences or alter MetalFX.
-For an offline comparison see [testing](../../../../../docs/TESTING.md).
+Inspect the floor beside a lit wall for subtle grain. This is a local
+lighting filter. For full-image grading use World filters in the Image tab.
+A normal launch remembers the menu choice. The optional launch override
+`AURORA_NEURAL_SSIL=0|1|2` sets the starting mode only.
+See [testing](../../../../../docs/TESTING.md).
 
 ## M3 Max offline viewer smoke tests
 
@@ -91,3 +94,18 @@ operation, without a clean reference for visual superiority.
 The macOS workspace check passed with 14,900 tests passed, 79 ignored
 and no failures. Both WGSL variants passed Naga validation. The tracker
 passed 21 tests. Human visual acceptance remains pending.
+
+## Live control verification
+
+On the M3 Max, the offline preferences demo at 1280×800 showed Neural
+indirect light first for the query `neur`, above the two DLSS matches.
+The Image tab displayed the split explanation. With mode 2 alone the
+renderer reported GTAO, indirect light enabled and neural mode 2.
+
+Separate camera runs diverged and a hidden window stopped producing
+frames, so those screenshots cannot establish a pixel comparison.
+The direct GPU regression instead runs the original and all three new
+modes on a single 32×8 RGBA16F fixture. Off matched upstream byte for
+byte. On changed 112 of 128 pixels per half and preserved upstream alpha.
+Every split pixel matched the corresponding full-frame mode. This checks
+dispatch and switching logic, not perceptual improvement on a live grid.
