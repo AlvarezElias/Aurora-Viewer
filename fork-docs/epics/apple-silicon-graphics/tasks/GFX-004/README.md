@@ -5,13 +5,15 @@ area: "Neural rendering"
 stage: "measured"
 interest: "Primary"
 researched: "2026-11-22"
-updated: "2026-12-03"
-summary: "The InstructPix2Pix still experiment is closed with a negative result. Interactive generative rendering is deferred."
-next_step: "Reopen the still experiment if a usable checkpoint with documented permission becomes available for MLX-DLSS, or a different candidate directly addresses the measured failures."
-evidence: "PUBLIC-WEIGHTS-2026-11-30.md"
+updated: "2026-12-13"
+summary: "A bounded learned lighting pass fits the isolated timing target. Nine direct samples beat it on synthetic fabric."
+next_step: "Compare moving occlusion against equal-time deterministic visibility sampling offline."
+evidence: "PANEL-2026-12-13.md"
 ---
 
 # GFX-004: Generative image enhancement
+
+[Current neural lighting measurements](PANEL-2026-12-13.md)
 
 [Epic](../../README.md) · [Analysis](../../ANALYSIS.md) · [Validation](../../VALIDATION.md)
 

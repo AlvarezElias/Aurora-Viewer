@@ -1,4 +1,20 @@
-# GFX-004: isolated generative still-image experiment
+# GFX-004 offline experiments
+
+## Synthetic neural lighting on Apple Silicon
+
+From the repository root in an isolated Python environment run
+`python3 -B scripts/gfx-004/neural_lighting.py`. Tested on macOS with Python
+3.13, torch 2.15.0 with MPS and compile_shader, numpy 2.5.5 and Pillow 13.
+Keep assertions enabled. No downloads or viewer launch are needed once
+dependencies are installed. Each run regenerates synthetic buffers, trains
+two models locally, checks the CPU and GPU paths and measures Metal.
+
+Ignored `.scratch/neural-lighting/` contains the split, NPZ buffers,
+two state dictionaries, results.json and review strips. Left to right
+the strips show input, center, four, learned, corrected, nine and reference.
+See [measurements](../../fork-docs/epics/apple-silicon-graphics/tasks/GFX-004/PANEL-2026-12-13.md).
+
+## Isolated generative still-image experiment
 
 This harness uses MLX-DLSS's actual stateless neural-rendering transformer on
 the Apple GPU. It does not integrate with Aurora's renderer. There is no

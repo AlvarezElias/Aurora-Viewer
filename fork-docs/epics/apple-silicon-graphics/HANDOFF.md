@@ -11,7 +11,7 @@ The commits below identify the tested work even if the branches advance.
 | GFX-001, temporal MetalFX | [Official renderer and fork preview delay](tasks/GFX-001/OFFICIAL-2026-12-13.md) | Human portrait and fullscreen retest. |
 | [GFX-002, frame interpolation](tasks/GFX-002/README.md) | Design only. Rendered and presented FPS are separate. | Resume only as a separate presentation task. It is independent of neural lighting. |
 | [GFX-003, lighting denoising](tasks/GFX-003/README.md) | Two SSIL candidates exceeded the baseline filter's error. Study branch `codex/gfx-003-upstream-validation`. | Resume only with a different hypothesis and a named signal to denoise. |
-| [GFX-004, neural appearance](tasks/GFX-004/README.md) | InstructPix2Pix still experiment closed with a negative result. Interactive rendering remains open as a product objective. The [follow-up](tasks/GFX-004/NEURAL-LIGHTING-2026-12-03.md) defines the next experiment. | Capture paired synthetic lighting buffers and references first. Train a small bounded indirect-diffuse residual, then measure the held-out moving scenes on M3 Max. Proposed acceptance budget is 2 ms p95 incremental GPU time at 1080p or a measured net saving from replacing a pass. No trained checkpoint or viewer toggle exists yet. |
+| [GFX-004](tasks/GFX-004/README.md) | [Metal lighting experiment](tasks/GFX-004/PANEL-2026-12-13.md) on codex/neural-lighting. Nine samples won. | Test moving occluders offline before viewer integration. |
 
 ### GFX-001 evidence and build
 
