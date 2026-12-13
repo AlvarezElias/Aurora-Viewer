@@ -863,6 +863,11 @@ struct SsaoU {
     params: [f32; 4],
 }
 
+#[cfg(any(target_os = "macos", test))]
+fn is_thumbnail(s: SnapshotSpec) -> bool {
+    s.cube.is_none() && (s.width, s.height) == (256, 256) && s.photo == (256, 256) && !s.interface && !s.huds
+}
+
 struct Taa {
     pipeline: wgpu::RenderPipeline,
     layout: wgpu::BindGroupLayout,
@@ -2099,6 +2104,9 @@ pub(crate) struct Backend {
     /// history, made apart, in `taa_bytes`.
     target_bytes: Option<(u64, u64)>,
     taa_bytes: u64,
+    /// Only the opposite view during a 256px thumbnail round trip.
+    #[cfg(target_os = "macos")]
+    spare_scaler: Option<crate::metalfx::MetalFx>,
     surface_srgb: bool,
     egui: EguiSlot,
     ui_blur: Option<crate::ui_blur::Blur>,
@@ -4786,6 +4794,8 @@ impl Backend {
             snapshot_window: None,
             target_bytes: None,
             taa_bytes: 0,
+            #[cfg(target_os = "macos")]
+            spare_scaler: None,
             surface_srgb,
             egui,
             ui_blur: None,
@@ -7349,11 +7359,34 @@ impl Backend {
         (live.texture_memory.read() + live.buffer_memory.read()).max(0) as u64
     }
 
-    /// The TAA history at the current size, measured (`taa_bytes`).
+    fn temporal_display(&self) -> (u32, u32) {
+        if self.fsr_upscale().is_some() && !self.targets_shrunk {
+            (self.config.width, self.config.height)
+        } else {
+            self.scene_size()
+        }
+    }
+
     fn remake_taa(&mut self) {
+        #[cfg(target_os = "macos")]
+        let spare = self.spare_scaler.take().filter(|native| {
+            !self.targets_shrunk
+                && matches!(self.settings.aa, AntiAliasing::MetalFx(_))
+                && native.matches(self.scene_size(), self.temporal_display())
+        });
+        #[cfg(target_os = "macos")]
+        let reused = spare.as_ref().map_or(0, |native| native.measured_bytes);
         let before = self.live_bytes();
-        let taa = self.make_taa();
+        let taa = self.make_taa(
+            #[cfg(target_os = "macos")]
+            spare,
+        );
         self.taa_bytes = self.live_bytes().saturating_sub(before);
+        // A parked scaler was already live before the allocation delta.
+        #[cfg(target_os = "macos")]
+        {
+            self.taa_bytes += reused;
+        }
         self.taa = Some(taa);
     }
 
@@ -7821,6 +7854,10 @@ impl Backend {
         self.previews.set_anti_aliasing(self.settings.aa);
         self.follow_ray_tracing();
         let temporal_wanted = matches!(s.aa, AntiAliasing::Taa | AntiAliasing::Fsr(_) | AntiAliasing::MetalFx(_));
+        #[cfg(target_os = "macos")]
+        if !matches!(s.aa, AntiAliasing::MetalFx(_)) {
+            self.spare_scaler = None;
+        }
         if !temporal_wanted {
             self.taa = None;
             self.taa_bytes = 0;
@@ -7927,7 +7964,7 @@ impl Backend {
         }
     }
 
-    fn make_taa(&self) -> Taa {
+    fn make_taa(&self, #[cfg(target_os = "macos")] spare: Option<crate::metalfx::MetalFx>) -> Taa {
         let device = &self.device;
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("taa"),
@@ -8077,11 +8114,7 @@ impl Backend {
             })
         };
         let post_bgs = [post_bg(&history[0]), post_bg(&history[1])];
-        let display = if self.fsr_upscale().is_some() && !self.targets_shrunk {
-            (self.config.width, self.config.height)
-        } else {
-            self.scene_size()
-        };
+        let display = self.temporal_display();
         let inputs = crate::fsr::Inputs {
             color: &self.targets.color,
             depth: self.targets.ao_depth.as_ref().map_or(&self.targets.depth_ss, |(_, view)| view),
@@ -8089,20 +8122,26 @@ impl Backend {
             opaque: &self.targets.scene_copy,
         };
         #[cfg(target_os = "macos")]
-        let metalfx = matches!(self.settings.aa, AntiAliasing::MetalFx(_))
-            .then(
-                || match crate::metalfx::MetalFx::new(device, self.scene_size(), display, DEPTH_FORMAT, &inputs) {
-                    Ok(native) => {
-                        let bg = post_bg(native.output());
-                        Some((native, bg))
-                    }
-                    Err(error) => {
-                        log::warn!("MetalFX refused ({error}); using FSR 3.1");
-                        None
-                    }
-                },
-            )
-            .flatten();
+        let metalfx = if let Some(mut native) = spare {
+            native.bind(device, &inputs);
+            let bg = post_bg(native.output());
+            Some((native, bg))
+        } else if matches!(self.settings.aa, AntiAliasing::MetalFx(_)) {
+            let before = self.live_bytes();
+            match crate::metalfx::MetalFx::new(device, self.scene_size(), display, DEPTH_FORMAT, &inputs) {
+                Ok(mut native) => {
+                    native.measured_bytes = self.live_bytes().saturating_sub(before);
+                    let bg = post_bg(native.output());
+                    Some((native, bg))
+                }
+                Err(error) => {
+                    log::warn!("MetalFX refused ({error}); using FSR 3.1");
+                    None
+                }
+            }
+        } else {
+            None
+        };
         #[cfg(target_os = "macos")]
         let native_active = metalfx.is_some();
         #[cfg(not(target_os = "macos"))]
@@ -8508,6 +8547,30 @@ impl Backend {
         }
     }
 
+    /// Swap one private scaler per view, never the scene attachments. No
+    /// extra GPU fence: the same queue orders writes as on consecutive frames.
+    fn snapshot_targets(&mut self, shot: Option<SnapshotSpec>) {
+        #[cfg(target_os = "macos")]
+        let thumbnail = shot.map_or(self.spare_scaler.is_some(), is_thumbnail);
+        #[cfg(target_os = "macos")]
+        let parked = if thumbnail && !self.oom.targets && !self.remake {
+            self.taa
+                .as_mut()
+                .and_then(|taa| taa.metalfx.take())
+                .map(|(native, _)| native.park())
+        } else {
+            self.spare_scaler = None;
+            None
+        };
+        #[cfg(not(target_os = "macos"))]
+        let _ = shot;
+        self.rebuild_targets();
+        #[cfg(target_os = "macos")]
+        {
+            self.spare_scaler = parked.filter(|_| !self.oom.targets && !self.remake);
+        }
+    }
+
     /// A photo frame draws every pass at the photo's size: the render size
     /// (`config`, which every pass reads) takes it for this frame, the
     /// swapchain keeps the window's (it is not reconfigured). The faces of a
@@ -8555,7 +8618,7 @@ impl Backend {
                 taa.reset = true;
             }
         } else {
-            self.rebuild_targets();
+            self.snapshot_targets(Some(s));
         }
     }
 
@@ -8594,7 +8657,7 @@ impl Backend {
         self.config.width = w;
         self.config.height = h;
         self.gtao.photo = None;
-        self.rebuild_targets();
+        self.snapshot_targets(None);
     }
 
     /// End of a frame that cannot be drawn (no swapchain image, or its
@@ -14246,6 +14309,24 @@ impl Backend {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_standalone_thumbnails_park_the_window_scaler() {
+        let shot = SnapshotSpec {
+            width: 256,
+            height: 256,
+            photo: (256, 256),
+            interface: false,
+            huds: false,
+            cube: None,
+        };
+        assert!(is_thumbnail(shot));
+        assert!(!is_thumbnail(SnapshotSpec { photo: (512, 512), ..shot }));
+        assert!(!is_thumbnail(SnapshotSpec { width: 128, ..shot }));
+        assert!(!is_thumbnail(SnapshotSpec { cube: Some(0), ..shot }));
+        assert!(!is_thumbnail(SnapshotSpec { interface: true, ..shot }));
+        assert!(!is_thumbnail(SnapshotSpec { huds: true, ..shot }));
+    }
 
     #[test]
     fn the_gbuffer_keeps_8_bits_or_16_on_every_device() {

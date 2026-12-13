@@ -5,10 +5,10 @@ area: "Reconstruction"
 stage: "measured"
 interest: "High"
 researched: "2026-11-22"
-updated: "2026-12-03"
-summary: "The outfit studio reproduced MetalFX camera hitches. Deferring the preview reduced hitches during camera motion, with scaler rebuilds remaining at rest."
-next_step: "Retest the corrected outfit studio with the human, then investigate preserving the live scaler across preview captures and profile windowed versus full-screen display."
-evidence: "OUTFIT-STUDIO-2026-12-03.md"
+updated: "2026-12-13"
+summary: "Reusing two MetalFX contexts removed recurring preview stalls in the offline portrait studio. The first preview still hit 70 ms."
+next_step: "Validate the portrait and first preview in a busy scene, then compare effective windowed and full-screen settings."
+evidence: "SCALER-REUSE-2026-12-13.md"
 ---
 
 # GFX-001: Native MetalFX temporal reconstruction
@@ -70,7 +70,7 @@ unstarted, and the human selected GFX-003 as the next independent task.
 
 The human reported camera stutter in the outfit portrait with the background
 removed and a reconstruction-quality effect visible in full screen.
-[Reproduction and first correction](OUTFIT-STUDIO-2026-12-03.md)
+[Reproduction and first correction](OUTFIT-STUDIO-2026-12-03.md) · [Scaler reuse and measurements](SCALER-REUSE-2026-12-13.md)
 
 ## Outcome
 

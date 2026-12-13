@@ -5509,5 +5509,8 @@ buffers on its original queue. Completion leases preserve native history
 through asynchronous GPU work and target replacement; no synchronous GPU
 wait or CPU pixel readback runs in the production path. A resolve preserves
 Aurora's current alpha (glow/cutout) and display-resolution depth before
-postprocessing; HUDs and interface are composed afterward. Integration is
-under local validation; benchmarks and human acceptance remain pending.
+postprocessing. HUDs and interface are composed afterward. For a standalone
+256 × 256 thumbnail without UI or HUDs, the backend retains one spare MetalFX
+context. Window and thumbnail exchange places with fresh scene bindings and
+reset history. Other photo sizes release the spare. Local results are in the
+GFX-001 record. Human acceptance remains pending.

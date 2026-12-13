@@ -46,8 +46,8 @@ pub(crate) struct MetalFx {
     depth: wgpu::TextureView,
     prepare: wgpu::RenderPipeline,
     resolve: wgpu::RenderPipeline,
-    prepare_bind: wgpu::BindGroup,
-    resolve_bind: wgpu::BindGroup,
+    bindings: Option<(wgpu::BindGroup, wgpu::BindGroup)>,
+    pub(crate) measured_bytes: u64,
     params: wgpu::Buffer,
     views: [wgpu::TextureView; 4],
     exposure_view: wgpu::TextureView,
@@ -231,43 +231,7 @@ impl MetalFx {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let tex = |binding, view| wgpu::BindGroupEntry {
-            binding,
-            resource: wgpu::BindingResource::TextureView(view),
-        };
-        let prepare_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("MetalFX inputs"),
-            layout: &prepare.get_bind_group_layout(0),
-            entries: &[
-                tex(0, source.color),
-                tex(1, source.depth),
-                tex(2, source.motion),
-                tex(3, source.opaque),
-                wgpu::BindGroupEntry {
-                    binding: 4,
-                    resource: params.as_entire_binding(),
-                },
-            ],
-        });
-        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-            mag_filter: wgpu::FilterMode::Linear,
-            min_filter: wgpu::FilterMode::Linear,
-            ..Default::default()
-        });
         let output_view = output.create_view(&Default::default());
-        let resolve_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("MetalFX glow and depth"),
-            layout: &resolve.get_bind_group_layout(0),
-            entries: &[
-                tex(0, source.color),
-                tex(1, source.depth),
-                tex(5, &output_view),
-                wgpu::BindGroupEntry {
-                    binding: 6,
-                    resource: wgpu::BindingResource::Sampler(&sampler),
-                },
-            ],
-        });
         log::info!(
             "MetalFX temporal ready: {}x{} -> {}x{}, reactive mask {reactive}",
             size.0,
@@ -277,7 +241,7 @@ impl MetalFx {
         );
         let views = inputs.each_ref().map(|t| t.create_view(&Default::default()));
         let exposure_view = exposure.create_view(&Default::default());
-        Ok(Self {
+        let mut context = Self {
             native: NativeLifetime {
                 scaler,
                 _textures: textures,
@@ -291,14 +255,69 @@ impl MetalFx {
             depth,
             prepare,
             resolve,
-            prepare_bind,
-            resolve_bind,
+            bindings: None,
+            measured_bytes: 0,
             params,
             views,
             exposure_view,
             output_view,
             initialized: false,
-        })
+        };
+        context.bind(device, source);
+        Ok(context)
+    }
+
+    /// Keep only private resources. Neither the previous scene nor its motion
+    /// targets may be pinned by an idle thumbnail. Submitted work still owns
+    /// its bindings through wgpu and the native completion lease.
+    pub(crate) fn park(mut self) -> Self {
+        self.bindings = None;
+        self.initialized = false;
+        self
+    }
+
+    pub(crate) fn matches(&self, size: (u32, u32), display: (u32, u32)) -> bool {
+        (self.size, self.display) == (size, display)
+    }
+
+    pub(crate) fn bind(&mut self, device: &wgpu::Device, source: &crate::fsr::Inputs<'_>) {
+        let tex = |binding, view| wgpu::BindGroupEntry {
+            binding,
+            resource: wgpu::BindingResource::TextureView(view),
+        };
+        let prepare_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("MetalFX inputs"),
+            layout: &self.prepare.get_bind_group_layout(0),
+            entries: &[
+                tex(0, source.color),
+                tex(1, source.depth),
+                tex(2, source.motion),
+                tex(3, source.opaque),
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: self.params.as_entire_binding(),
+                },
+            ],
+        });
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+        let resolve_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("MetalFX glow and depth"),
+            layout: &self.resolve.get_bind_group_layout(0),
+            entries: &[
+                tex(0, source.color),
+                tex(1, source.depth),
+                tex(5, &self.output_view),
+                wgpu::BindGroupEntry {
+                    binding: 6,
+                    resource: wgpu::BindingResource::Sampler(&sampler),
+                },
+            ],
+        });
+        self.bindings = Some((prepare_bind, resolve_bind));
     }
 
     pub(crate) fn output(&self) -> &wgpu::TextureView {
@@ -318,6 +337,7 @@ impl MetalFx {
         post: &mut wgpu::CommandEncoder,
         frame: &crate::fsr::FrameInputs,
     ) -> Result<[wgpu::CommandBuffer; 2]> {
+        let (prepare_bind, resolve_bind) = self.bindings.as_ref().ok_or("missing MetalFX scene bindings")?;
         let params = Params {
             reproj: frame.motion_reproj,
             jitter_size: [frame.jitter.x, frame.jitter.y, self.size.0 as f32, self.size.1 as f32],
@@ -334,7 +354,7 @@ impl MetalFx {
                 ..Default::default()
             });
             pass.set_pipeline(&self.prepare);
-            pass.set_bind_group(0, &self.prepare_bind, &[]);
+            pass.set_bind_group(0, prepare_bind, &[]);
             pass.draw(0..3, 0..1);
         }
         if !self.initialized {
@@ -398,7 +418,7 @@ impl MetalFx {
                 ..Default::default()
             });
             pass.set_pipeline(&self.resolve);
-            pass.set_bind_group(0, &self.resolve_bind, &[]);
+            pass.set_bind_group(0, resolve_bind, &[]);
             pass.draw(0..3, 0..1);
         }
         Ok([before.finish(), native.finish()])
