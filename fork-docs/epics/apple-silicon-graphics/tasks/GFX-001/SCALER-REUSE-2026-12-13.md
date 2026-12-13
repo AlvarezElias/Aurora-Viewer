@@ -99,3 +99,21 @@ stalls, stale previews and flashes. Check full-body framing separately.
 Repeat in borderless full screen and log actual sizes, refresh, cap and
 present mode. Use a normal window for this comparison because automated
 capture and forced sizes suppress the viewer's fullscreen toggle.
+
+## Personal develop integration · 2026-12-13
+
+Merge `5ae0c8821` preserves both `d54275648` and `feac3f050`.
+The integrated dev build passed `scripts/check.ps1` on macOS (13,381
+passed, 0 failed, 70 ignored). The same portrait recipe produced 20
+thumbnails with two native scaler initializations. The median FPS was
+59.9 in both segments. Worst frames were 68.40 ms moving and 16.78 ms
+stationary. Frame 1800 still shows the populated thumbnail and the same
+lower-body crop. This is a smoke check with no fresh unpatched control.
+
+A separate offline run replaced the portrait and drift options with
+`AURORA_DEMO_AA_SWITCH=600:7,750:10,900:5,1050:10`. The log confirms
+FSR, MetalFX, TAA and MetalFX again. Switch 10 selects AA 8 while
+switches 8 and 9 still control frame generation. Local artifacts are in
+`.scratch/reuse-integrated/` and `.scratch/reuse-switch/` in the develop
+worktree. Windows, Linux, human grid acceptance, framing and fullscreen
+comparison remain unverified. See the [official implementation review](UPSTREAM.md).

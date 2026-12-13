@@ -2,7 +2,7 @@
 id: "GFX-001"
 title: "Native MetalFX temporal reconstruction"
 area: "Reconstruction"
-stage: "measured"
+stage: "integrated"
 interest: "High"
 researched: "2026-11-22"
 updated: "2026-12-13"
@@ -23,11 +23,11 @@ evidence: "SCALER-REUSE-2026-12-13.md"
 
 ## Personal integration · 2026-12-13
 
-The fork integrates `feat/gfx-001-metalfx` through `feac3f050` on top of
+Merge `5ae0c8821` integrates `feat/gfx-001-metalfx` through `feac3f050` on top of
 `d54275648`. The task branch remains available. Read the
 [upstream assessment](UPSTREAM.md) before proposing any official change.
-The [reuse experiment](SCALER-REUSE-2026-12-13.md) applies to the feature
-build. Human acceptance, first-preview latency and the uncapped comparison
+The [reuse experiment and integration check](SCALER-REUSE-2026-12-13.md)
+separate the feature benchmark from the merged demo. Human acceptance, first-preview latency and the uncapped comparison
 remain open.
 
 ## Implementation history
