@@ -724,11 +724,28 @@ const LIGHT_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 /// of each pixel (zw, `screen_motion` in common.wgsl).
 pub(crate) const NORMAL_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
+// Keep the official module byte-for-byte on the default path.
+fn light_filter(neural: bool) -> (&'static str, &'static str) {
+    if neural {
+        (
+            concat!(include_str!("shaders/gtao.wgsl"), "\n", include_str!("shaders/neural_il.wgsl")),
+            "neural_il_final",
+        )
+    } else {
+        (include_str!("shaders/gtao.wgsl"), "denoise_il_final")
+    }
+}
+
 impl Gtao {
     pub(crate) fn new(device: &wgpu::Device) -> Self {
+        let neural = cfg!(target_os = "macos") && std::env::var("AURORA_NEURAL_SSIL").as_deref() == Ok("1");
+        let (source, final_light) = light_filter(neural);
+        if neural {
+            log::info!("Experimental neural SSIL filter selected for indirect light");
+        }
         let module = device.create_compute_module(wgpu::ShaderModuleDescriptor {
             label: Some("gtao"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("shaders/gtao.wgsl").into()),
+            source: wgpu::ShaderSource::Wgsl(source.into()),
         });
         let make = |entry: &'static str, entries: &[wgpu::BindGroupLayoutEntry]| {
             let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -835,7 +852,7 @@ impl Gtao {
                 ],
             ),
             denoise_il_final: make(
-                "denoise_il_final",
+                final_light,
                 &[
                     uniform_entry(),
                     texture_entry(8, UNFILTERED),
@@ -1300,6 +1317,20 @@ impl Gtao {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn neural_ssil_is_opt_in_and_both_compute_modules_validate() {
+        assert_eq!(light_filter(false), (include_str!("shaders/gtao.wgsl"), "denoise_il_final"));
+        for enabled in [false, true] {
+            let (source, entry) = light_filter(enabled);
+            let module = naga::front::wgsl::parse_str(source).expect("parse SSIL");
+            naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all())
+                .validate(&module)
+                .expect("validate SSIL");
+            assert!(module.entry_points.iter().any(|ep| ep.name == entry));
+            assert_eq!(entry == "neural_il_final", enabled);
+        }
+    }
 
     #[test]
     fn levels_sample_more_as_they_go_up_and_low_is_half_resolution() {

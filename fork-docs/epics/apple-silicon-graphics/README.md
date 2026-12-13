@@ -28,7 +28,7 @@ This index describes the work present on personal `develop`. The native MetalFX 
 | [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | [M3 Max comparison](tasks/GFX-001/OFFICIAL-2026-12-13.md) | Official renderer on develop | Human retest and [upstream assessment](tasks/GFX-001/UPSTREAM.md). |
 | [GFX-002](tasks/GFX-002/README.md) | Native frame interpolation | Analysed | Not started | Reuse GFX-001 input/interoperability work; design UI composition and frame pacing |
 | [GFX-003](tasks/GFX-003/README.md) | Neural denoising for lighting | Two SSIL candidates tested | Offline on `codex/gfx-003-upstream-validation` | Both candidates exceeded the existing filter’s error. A new experiment needs a different hypothesis. |
-| [GFX-004](tasks/GFX-004/README.md) | Generative image enhancement | Measured on M3 Max | Offline candidate closed, interactive feature deferred | [Review the two scene edits](tasks/GFX-004/PUBLIC-WEIGHTS-2026-11-30.md). Reopen for a permitted checkpoint or a candidate that addresses the fidelity losses and cost. |
+| [GFX-004](tasks/GFX-004/README.md) | [Learned SSIL](tasks/GFX-004/OCCLUSION-2026-12-13.md) | Synthetic validation | Optional on macOS | Check motion and colour. |
 
 GFX-003 and GFX-004 are distinct research tracks, not automatic successors to
 frame interpolation. Their additional prerequisites may keep them at the

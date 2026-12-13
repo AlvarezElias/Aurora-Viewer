@@ -2,16 +2,18 @@
 id: "GFX-004"
 title: "Generative image enhancement"
 area: "Neural rendering"
-stage: "measured"
+stage: "integrated"
 interest: "Primary"
 researched: "2026-11-22"
-updated: "2026-12-03"
-summary: "The InstructPix2Pix still experiment is closed with a negative result. Interactive generative rendering is deferred."
-next_step: "Reopen the still experiment if a usable checkpoint with documented permission becomes available for MLX-DLSS, or a different candidate directly addresses the measured failures."
-evidence: "PUBLIC-WEIGHTS-2026-11-30.md"
+updated: "2026-12-13"
+summary: "Opt-in learned filter for GTAO indirect lighting. Moving-shadow results vary by scene."
+next_step: "Compare motion, coloured lighting and GPU time against the standard filter."
+evidence: "OCCLUSION-2026-12-13.md"
 ---
 
 # GFX-004: Generative image enhancement
+
+[Moving shadows and optional viewer filter](OCCLUSION-2026-12-13.md) · [First panel experiment](PANEL-2026-12-13.md)
 
 [Epic](../../README.md) · [Analysis](../../ANALYSIS.md) · [Validation](../../VALIDATION.md)
 

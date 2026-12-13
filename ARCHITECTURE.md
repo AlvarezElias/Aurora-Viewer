@@ -2444,7 +2444,7 @@ aurora-viewer/                  git repository (GitHub: Aurora-Viewer/Aurora-Vie
 ├─ packaging/linux/            desktop entry of the Linux archive (`aurora-viewer.desktop`; its icon is the colour logo of `assets/branding/`)
 ├─ packaging/macos/            `Info.plist` of `Aurora Viewer.app` (its texts translated in `*.lproj/InfoPlist.strings`) and the entitlements of its hardened runtime; `scripts/package-macos.ps1` builds the bundle, the release signs it
 ├─ scripts/                     tools for agents and humans (PowerShell)
-│  ├─ gfx-004/                  personal-fork offline generative still harness: task-owned demo captures, pinned external MLX-DLSS adapter, timing/memory and image controls; builds/models/results stay in ignored .scratch/, no live renderer bridge
+│  ├─ gfx-004/                  personal-fork synthetic neural lighting (neural_lighting.py and panel.metal) and moving-shadow training (occlusion.py for the opt-in macOS SSIL final pass in aurora-render/src/shaders/neural_il.wgsl) and offline generative still harness: task-owned demo captures, pinned external MLX-DLSS adapter, timing/memory and image controls; builds/models/results stay in ignored .scratch/, no live renderer bridge
 │  ├─ fork-tracker.py           personal-fork local-state inspection, Markdown validation and offline HTML generation (Python standard library); test-fork-tracker.py checks evidence gates and safe exports
 │  ├─ metalfx-probe.swift       personal GFX-001 native support/encoding experiment, separate from the viewer; private tracked textures, reverse-Z, explicit exposure and a bounded diagnostic readback; does not yet test wgpu interoperability
 │  ├─ automation-window-border.ps1 dashed yellow outline of the automated-test windows (Windows)
