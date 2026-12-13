@@ -11480,6 +11480,9 @@ impl Backend {
         // sizes and the targets do not change with it)
         let model_changed = (s.dlss_model, s.dlss_rr_model) != (self.settings.dlss_model, self.settings.dlss_rr_model);
         let rr_model_changed = s.dlss_rr_model != self.settings.dlss_rr_model;
+        if s.neural_ssil != self.settings.neural_ssil {
+            log::info!("Neural SSIL mode changed to {}", s.neural_ssil);
+        }
         self.settings = s;
         self.previews.set_anti_aliasing(self.settings.aa);
         self.follow_ray_tracing();
@@ -15680,6 +15683,7 @@ impl Backend {
             let prev = self.prev_view_proj.unwrap_or(unjittered_vp);
             let intensity = crate::gtao::intensity_override().unwrap_or(self.settings.screen_indirect_intensity);
             let frame = crate::gtao::Frame {
+                neural_ssil: self.settings.neural_ssil,
                 index: self.frame_index,
                 temporal: gtao_temporal_now(),
                 previous_camera: self.prev_view_proj.is_some(),
@@ -21714,6 +21718,7 @@ mod tests {
             shadow_resolution: 0,
             ssao: 0,
             contact_shadows: false,
+            neural_ssil: 0,
             screen_indirect: false,
             soft_shadows: false,
             ..Default::default()

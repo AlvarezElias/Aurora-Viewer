@@ -1,4 +1,4 @@
-// Fork-only SSIL reconstruction. Appended to gtao.wgsl on explicit opt-in.
+// Fork-only SSIL reconstruction. Appended to gtao.wgsl on macOS.
 // Frozen 4-4-1 network trained on synthetic moving shadows by
 // scripts/gfx-004/occlusion.py. Each lane evaluates one direction.
 fn neural_weights(d: vec4<f32>) -> vec4<f32> {
@@ -32,6 +32,14 @@ fn neural_il_final(@builtin(global_invocation_id) id: vec3<u32>) {
     }
     let p = vec2<i32>(id.xy);
     let base = denoised_il(p, true);
+    // Compare the same bounce before and after filtering. Photo tiles use
+    // the full image coordinate so that only one boundary crosses a photo.
+    let mode = g.context.y;
+    let screen_x = g.photo.x + (f32(id.x) + 0.5) * g.photo.z / f32(textureDimensions(il_final).x);
+    if (mode == 0.0 || (mode == 2.0 && screen_x < 0.5)) {
+        textureStore(il_final, p, base);
+        return;
+    }
     let x = vec2<i32>(1, 0);
     let y = vec2<i32>(0, 1);
     if (base.a < 0.999 || any(edges_at(p) < vec4<f32>(1.0)) ||

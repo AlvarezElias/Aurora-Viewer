@@ -15515,7 +15515,7 @@ What the inventory must show with these scenarios:
 | `AURORA_FG_PRESENT_QUEUE=0` | Frame generation's presents on wgpu's queue instead of a second one |
 | `AURORA_FG_PROTO_DEBUG=1\|2\|3` | The generated frames replaced by the optical flow, game motion or disocclusion |
 | `AURORA_SSIL=1`, `0` or `alt` | GTAO's screen-space indirect light forced on or off for this launch |
-| `AURORA_NEURAL_SSIL=1` | Experimental learned final indirect-light filter on macOS (fork only) |
+| `AURORA_NEURAL_SSIL=0`, `1` or `2` | Standard, neural or split indirect lighting at launch (macOS fork) |
 | `AURORA_SSIL_INTENSITY=<0-8>` | Strength of GTAO's indirect light for this launch |
 | `AURORA_CONTACT_SHADOWS=0`, `1`, `alt`, `prepass` or `shell` | Sun contact shadows off, on, by turns, cast by the depth prepass alone, or by thin shells |
 | `AURORA_RT_SHADOWS=1`, `0`, `both` or `back` | Ray-traced sun shadows forced on or off for this launch |
@@ -16406,12 +16406,17 @@ What the inventory must show with these scenarios:
     time); `AURORA_FG_PROTO_DEBUG=1|2|3` writes the optical flow's vector
     field, the game motion (inpainted) or the disocclusion in the generated
     frames' place (motion: red right, green down, 16 pixels full).
-- **`AURORA_NEURAL_SSIL=1`** (personal fork, macOS only) selects a learned
-  filter for GTAO indirect light on launch. Off by default. Compare with
-  `AURORA_NEURAL_SSIL=0` using `AURORA_AO=gtao:2`, `AURORA_SSIL=1` and
-  `AURORA_DEMO_BOUNCE=1` in demo. Check soft corners, thin geometry and
-  motion for blur, leaking light and shimmer. The filter has no effect
-  when indirect light is disabled and stores no settings.
+- **`AURORA_NEURAL_SSIL=0|1|2`** (personal fork, macOS only) initially
+  selects Off, On or Compare side by side in Graphics › Image › Neural
+  rendering. A launch override alone is not saved. Change it live by
+  searching for `neur`. Both active modes use GTAO indirect light in
+  place of traced indirect light and restore the previous lighting on Off.
+  Compare shows standard filtering on the left and learned filtering on
+  the right. Use `AURORA_DEMO_BOUNCE=1 AURORA_DEMO_POS=131.5,134.5` and
+  inspect corners, thin edges, coloured bounce and movement. Leave
+  `AURORA_AO` and `AURORA_SSIL` unset so test overrides cannot mask the
+  effect. Open `AURORA_DEMO_OPTIONS=graphics/4` or
+  `AURORA_DEMO_OPTIONS=graphics:search=neur` to check discoverability.
 - **`AURORA_SSIL=1|0|alt`**: Preferences › Graphics › Indirect light
   (GTAO) for this launch, without changing the saved setting; it needs the
   GTAO method. A pass after GTAO's gathers the light on a visibility

@@ -345,6 +345,8 @@ impl Normals {
 /// What a frame's occlusion knows of its frames.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Frame {
+    /// Live mode, passed in a spare uniform lane without rebuilding pipelines.
+    pub neural_ssil: u8,
     /// The renderer's frame counter.
     pub index: u64,
     /// It accumulates (`Temporal::applied`).
@@ -724,7 +726,7 @@ const LIGHT_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 /// of each pixel (zw, `screen_motion` in common.wgsl).
 pub(crate) const NORMAL_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
-// Keep the official module byte-for-byte on the default path.
+// Only the Mac module includes the optional final pass. Off returns the standard result.
 fn light_filter(neural: bool) -> (&'static str, &'static str) {
     if neural {
         (
@@ -738,11 +740,7 @@ fn light_filter(neural: bool) -> (&'static str, &'static str) {
 
 impl Gtao {
     pub(crate) fn new(device: &wgpu::Device) -> Self {
-        let neural = cfg!(target_os = "macos") && std::env::var("AURORA_NEURAL_SSIL").as_deref() == Ok("1");
-        let (source, final_light) = light_filter(neural);
-        if neural {
-            log::info!("Experimental neural SSIL filter selected for indirect light");
-        }
+        let (source, final_light) = light_filter(cfg!(target_os = "macos"));
         let module = device.create_compute_module(wgpu::ShaderModuleDescriptor {
             label: Some("gtao"),
             source: wgpu::ShaderSource::Wgsl(source.into()),
@@ -1239,6 +1237,7 @@ impl Gtao {
         t.accumulate = next.map(|(target, _)| target);
         let temporal = next.map(|(_, history)| (frame.index, history));
         let mut u = uniforms(proj, reproj, intensity, t.size, t.quality, temporal, normals);
+        u.context[1] = f32::from(frame.neural_ssil);
         if let Some(part) = photo {
             u.photo = part;
         }
@@ -1317,6 +1316,140 @@ impl Gtao {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Identical light and open depth links on both halves. Check actual
+    /// RGBA16F output rather than inferring activity from the selected menu.
+    #[test]
+    fn neural_comparison_matches_each_filter_on_its_half_gpu() {
+        let _gpu = crate::test_gpu::lock();
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: crate::BACKENDS,
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
+        });
+        let Ok(adapter) = pollster::block_on(instance.request_adapter(&Default::default())) else {
+            eprintln!("skipped: no GPU adapter");
+            return;
+        };
+        let (device, queue) = pollster::block_on(adapter.request_device(&Default::default())).expect("GPU device");
+        let size = wgpu::Extent3d {
+            width: 32,
+            height: 8,
+            depth_or_array_layers: 1,
+        };
+        let texture = |format, usage| {
+            device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("SSIL fixture"),
+                size,
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format,
+                usage,
+                view_formats: &[],
+            })
+        };
+        let edges = texture(EDGES_FORMAT, wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING);
+        let light = texture(LIGHT_FORMAT, wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING);
+        let out = texture(LIGHT_FORMAT, wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::STORAGE_BINDING);
+        let layout = |bytes: u32| wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(32 * bytes),
+            rows_per_image: None,
+        };
+        queue.write_texture(edges.as_image_copy(), &[255; 1024], layout(4), size);
+        // Half-float greys around 0.5. Alpha one keeps the taps eligible.
+        let pixels: Vec<[u16; 4]> = (0..256)
+            .map(|i| {
+                let v = 0x3800 + (i % 16 % 5) * 64;
+                [v, v, v, 0x3c00]
+            })
+            .collect();
+        queue.write_texture(light.as_image_copy(), bytemuck::cast_slice(&pixels), layout(8), size);
+        let read = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("SSIL comparison"),
+            size: crate::readback::readback_size(2048),
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let run = |mac_module, mode| {
+            let mut u = uniforms(Mat4::IDENTITY, Mat4::IDENTITY, 1.0, (32, 8), quality(2), None, None);
+            u.context[1] = mode;
+            let params = crate::gpu_alloc::buffer_init(&device, "SSIL mode", bytemuck::bytes_of(&u), wgpu::BufferUsages::UNIFORM);
+            let (source, entry) = light_filter(mac_module);
+            let module = device.create_compute_module(wgpu::ShaderModuleDescriptor {
+                label: Some(entry),
+                source: wgpu::ShaderSource::Wgsl(source.into()),
+            });
+            let pipeline = device.create_compute_pipeline_cached(&wgpu::ComputePipelineDescriptor {
+                label: Some(entry),
+                layout: None,
+                module: &module,
+                entry_point: Some(entry),
+                compilation_options: Default::default(),
+                cache: None,
+            });
+            let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some(entry),
+                layout: &pipeline.get_bind_group_layout(0),
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: params.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 8,
+                        resource: wgpu::BindingResource::TextureView(&edges.create_view(&Default::default())),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 10,
+                        resource: wgpu::BindingResource::TextureView(&light.create_view(&Default::default())),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 12,
+                        resource: wgpu::BindingResource::TextureView(&out.create_view(&Default::default())),
+                    },
+                ],
+            });
+            let mut encoder = device.create_command_encoder(&Default::default());
+            {
+                let mut pass = encoder.begin_compute_pass(&Default::default());
+                pass.set_pipeline(&pipeline);
+                pass.set_bind_group(0, &bind, &[]);
+                pass.dispatch_workgroups(4, 1, 1);
+            }
+            encoder.copy_texture_to_buffer(
+                out.as_image_copy(),
+                wgpu::TexelCopyBufferInfo {
+                    buffer: &read,
+                    layout: layout(8),
+                },
+                size,
+            );
+            queue.submit([encoder.finish()]);
+            read.slice(..).map_async(wgpu::MapMode::Read, |r| r.expect("map"));
+            device.poll(wgpu::PollType::wait_indefinitely()).expect("poll");
+            let bytes = read.slice(..).get_mapped_range().expect("mapped")[..2048].to_vec();
+            read.unmap();
+            bytes
+        };
+        let original = run(false, 0.0);
+        let off = run(true, 0.0);
+        let on = run(true, 1.0);
+        let split = run(true, 2.0);
+        assert_eq!(original, off);
+        let mut changed = [0; 2];
+        for (i, p) in split.as_chunks::<8>().0.iter().enumerate() {
+            let bytes = i * 8..i * 8 + 8;
+            let half = usize::from(i % 32 >= 16);
+            assert_eq!(p, &[&off, &on][half][bytes.clone()]);
+            changed[half] += usize::from(off[bytes.clone()] != on[bytes]);
+            // The standard blur can round unit coverage down one half-float step.
+            let alpha = i * 8 + 6..i * 8 + 8;
+            assert_eq!(&on[alpha.clone()], &original[alpha]);
+        }
+        eprintln!("SSIL changed pixels per half: {changed:?}");
+        assert!(changed.iter().all(|&n| n > 0));
+    }
 
     #[test]
     fn neural_ssil_is_opt_in_and_both_compute_modules_validate() {
@@ -1477,6 +1610,7 @@ mod tests {
     #[test]
     fn history_takes_turns_and_starts_again_after_a_gap() {
         let frame = |index, temporal, previous_camera| Frame {
+            neural_ssil: 0,
             index,
             temporal,
             previous_camera,

@@ -2028,6 +2028,7 @@ fn apply_test_overrides(settings: &mut Settings) {
     {
         level.apply(settings);
     }
+    settings.neural_override(std::env::var("AURORA_NEURAL_SSIL").ok().as_deref());
     if let Ok(value) = std::env::var("AURORA_FPS_LIMIT") {
         apply_test_fps_limit(settings, &value);
     }

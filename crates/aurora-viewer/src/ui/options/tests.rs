@@ -844,6 +844,8 @@ fn counts(s: &mut Settings, query: &str) -> Counts {
 #[test]
 fn the_search_finds_settings_on_their_pages() {
     let mut s = Settings::default();
+    #[cfg(target_os = "macos")]
+    assert!(counts(&mut s, "neural rendering").hits(Page::Graphics) > 0);
     let found = counts(&mut s, &cx::fold(aurora_i18n::tr!("ui-options-shadows")));
     assert!(found.hits(Page::Graphics) >= 3, "the shadows' rows: {:?}", found.hits);
     // a command by its name, a shortcut by its key

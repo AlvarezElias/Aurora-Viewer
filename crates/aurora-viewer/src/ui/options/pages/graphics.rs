@@ -1484,6 +1484,27 @@ fn image(cx: &mut Cx) {
             &field!(specular_aa),
         );
     });
+    #[cfg(target_os = "macos")]
+    cx.group(tr!("ui-options-neural-rendering"), |cx| {
+        if cx.experimental().wide().keywords("neural rendering SSIL GTAO").combo(
+            tr!("ui-options-neural-ssil"),
+            tr!("ui-options-neural-ssil-help"),
+            &field!(neural_ssil),
+            &[
+                (0, tr!("ui-options-disabled")),
+                (1, tr!("ui-options-neural-on")),
+                (2, tr!("ui-options-neural-compare")),
+            ],
+        ) {
+            cx.s.neural_launch = None;
+        }
+        if cx.s.neural_ssil == 2 {
+            cx.note(tr!("ui-options-neural-split"));
+        }
+        if cx.s.neural_ssil != 0 && cx.s.ray_tracing.enabled && cx.s.ray_tracing.indirect {
+            cx.note(tr!("ui-options-neural-rt"));
+        }
+    });
     // the order of the blended faces (scene/blend_order.rs), beyond the
     // Legacy Viewer's sort
     cx.group(tr!("ui-options-transparency"), |cx| {
