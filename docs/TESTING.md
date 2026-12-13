@@ -527,6 +527,7 @@ the background still applies outside screenshots.
 | `AURORA_CAPTURE=<file.png>` | Saves a screenshot of the frame |
 | `AURORA_CAPTURE_FRAMES=<n>` | Frame captured (240 by default) |
 | `AURORA_CAPTURE_EXIT=1` | Quits after the screenshot |
+| `AURORA_DEMO_STUDIO_LIGHT=0`, `1` or `2` | macOS demo studio lighting off, on or split |
 | `AURORA_DEMO_GFX004=1` | Fixed lens/photo defaults and avatar visibility for synthetic generative fixtures |
 | `AURORA_DEMO_RENDER_TEXTURE=1` | Captures the demo world through a caller-owned render target |
 | `AURORA_DEMO_XR_DEVICE=1` | Uses OpenXR-compatible Vulkan initialization for the Linux demo |
@@ -546,6 +547,13 @@ the background still applies outside screenshots.
 | `AURORA_DEMO_WORLD_LOOK=<look>[+<look>…][:window]` | The world filters switched on with those looks, on the whole 3D view outside the photo mode, and their window (see Details) |
 | `AURORA_DEMO_CONTROLS=camera\|roll\|movement\|compact\|compact-move\|compact-close\|compact-move-back\|movement-compact\|classic\|classic-compact\|views\|classic-views\|position\|classic-position\|free\|free-compact` | The Controls window open on a tab, the Legacy Viewer's two windows, a view saved and given back, the camera position window, or driving the photo window's free camera |
 | `AURORA_DEMO_CAMERA_PRESETS=save\|apply\|object\|pick[-…]` | The viewfinder's camera presets: saved on the avatar, a place and an object, applied, or the object chosen in the scene |
+
+`AURORA_DEMO_STUDIO_LIGHT` selects the initial Neural studio lighting
+mode in demo on macOS. Use Graphics › Image › Neural rendering or search
+for studio. With `AURORA_DEMO_PROJECTOR=cluster` compare the posts and
+floor from a fixed camera. In mode 2 the right half gains warm key, cool
+fill and rim light. Check that the interface and sky are unchanged by the
+direct lighting. Exposure and reflections can respond to the lit scene.
 
 `AURORA_DEMO_GFX004`: only with both demo mode and `AURORA_CAPTURE`, resets the
 launch's camera and photo options to defaults, disables depth of field and

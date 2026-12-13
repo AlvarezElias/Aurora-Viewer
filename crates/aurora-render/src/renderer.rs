@@ -14805,6 +14805,9 @@ impl Backend {
         }
         let mut main = self.frame_uniforms(fu, fu.view, Some(fu.camera_pos), &cascades, &splits);
         main.cam_up[3] = camera_water_level;
+        // This spare lane is zero on probes and reflections. Keep it live
+        // across pipeline folding and leave picking and HUD passes alone.
+        main.cam_right[3] = self.settings.studio_gain;
         // the optional shader paths the passes below take (`paths_used`);
         // Aurora Weather's fog kept while it is on, under the water too
         let mut paths = ShaderPaths::NONE.with(ShaderPaths::WEATHER, f.fog.is_some());
@@ -15262,6 +15265,7 @@ impl Backend {
             let mut u = main;
             // (its group binds no soft shadow mask)
             u.soft[0] = 0.0;
+            u.cam_right[3] = 0.0;
             u.soft[3] = u8::from(mode.through_ignored()) as f32;
             // (what fades is still there to be clicked on)
             u.tex_lod[1] = 0.0;
@@ -15271,6 +15275,7 @@ impl Backend {
         }
         if let Some(view) = lists.hud_view {
             let mut hud = main;
+            hud.cam_right[3] = 0.0;
             // (its group binds no soft shadow mask)
             hud.soft[0] = 0.0;
             hud.view_proj = view.matrix().to_cols_array_2d();
@@ -21719,6 +21724,7 @@ mod tests {
             ssao: 0,
             contact_shadows: false,
             neural_ssil: 0,
+            studio_gain: 0.0,
             screen_indirect: false,
             soft_shadows: false,
             ..Default::default()

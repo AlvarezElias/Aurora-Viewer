@@ -1,5 +1,10 @@
 # GFX-004 offline experiments
 
+## Studio lighting
+
+Train the camera-relative lighting network with `python3 -B scripts/gfx-004/studio.py`
+from the repository root using CPU PyTorch. See [model and controls](../../fork-docs/epics/apple-silicon-graphics/tasks/GFX-004/STUDIO-2026-12-13.md).
+
 ## Moving shadows
 
 Run `python3 -B scripts/gfx-004/occlusion.py` with CPU PyTorch to retrain

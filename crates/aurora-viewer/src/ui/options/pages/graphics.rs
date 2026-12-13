@@ -1486,6 +1486,28 @@ fn image(cx: &mut Cx) {
     });
     #[cfg(target_os = "macos")]
     cx.group(tr!("ui-options-neural-rendering"), |cx| {
+        cx.experimental().wide().keywords("neural rendering studio relighting").combo(
+            tr!("ui-options-studio-light"),
+            tr!("ui-options-studio-light-help"),
+            &field!(neural_studio),
+            &[
+                (0, tr!("ui-options-disabled")),
+                (1, tr!("ui-options-neural-on")),
+                (2, tr!("ui-options-neural-compare")),
+            ],
+        );
+        if cx.s.neural_studio == 2 {
+            cx.note(tr!("ui-options-studio-split"));
+        }
+        cx.greyed(cx.s.neural_studio == 0);
+        cx.wide().slider(
+            tr!("ui-options-studio-strength"),
+            tr!("ui-options-studio-strength-help"),
+            &field!(neural_studio_strength),
+            0..=150,
+            "%",
+        );
+        cx.greyed(false);
         if cx.experimental().wide().keywords("neural rendering SSIL GTAO").combo(
             tr!("ui-options-neural-ssil"),
             tr!("ui-options-neural-ssil-help"),
