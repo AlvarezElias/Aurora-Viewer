@@ -1,5 +1,10 @@
 # GFX-004 offline experiments
 
+## Moving shadows
+
+Run `python3 -B scripts/gfx-004/occlusion.py` with CPU PyTorch to retrain
+the optional macOS filter. See [results and launch instructions](../../fork-docs/epics/apple-silicon-graphics/tasks/GFX-004/OCCLUSION-2026-12-13.md).
+
 ## Synthetic neural lighting on Apple Silicon
 
 From the repository root in an isolated Python environment run

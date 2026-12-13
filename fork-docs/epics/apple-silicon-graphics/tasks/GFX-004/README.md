@@ -2,18 +2,18 @@
 id: "GFX-004"
 title: "Generative image enhancement"
 area: "Neural rendering"
-stage: "measured"
+stage: "integrated"
 interest: "Primary"
 researched: "2026-11-22"
 updated: "2026-12-13"
-summary: "A bounded learned lighting pass fits the isolated timing target. Nine direct samples beat it on synthetic fabric."
-next_step: "Compare moving occlusion against equal-time deterministic visibility sampling offline."
-evidence: "PANEL-2026-12-13.md"
+summary: "Opt-in learned filter for GTAO indirect lighting. Moving-shadow results vary by scene."
+next_step: "Compare motion, coloured lighting and GPU time against the standard filter."
+evidence: "OCCLUSION-2026-12-13.md"
 ---
 
 # GFX-004: Generative image enhancement
 
-[Current neural lighting measurements](PANEL-2026-12-13.md)
+[Moving shadows and optional viewer filter](OCCLUSION-2026-12-13.md) · [First panel experiment](PANEL-2026-12-13.md)
 
 [Epic](../../README.md) · [Analysis](../../ANALYSIS.md) · [Validation](../../VALIDATION.md)
 
