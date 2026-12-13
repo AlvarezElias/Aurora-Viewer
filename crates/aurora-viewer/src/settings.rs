@@ -2081,6 +2081,9 @@ pub struct Settings {
     pub metalfx_reactive: bool,
     /// Mac-only indirect lighting filter, independent of the quality preset.
     pub neural_ssil: u8,
+    /// Studio lighting on lit surfaces, separate from indirect denoising.
+    pub neural_studio: u8,
+    pub neural_studio_strength: u8,
     /// Saved and launch modes for the non-persistent command-line override.
     #[serde(skip)]
     pub neural_launch: Option<(u8, u8)>,
@@ -3351,6 +3354,8 @@ impl Default for Settings {
             metalfx: false,
             metalfx_reactive: false,
             neural_ssil: 0,
+            neural_studio: 0,
+            neural_studio_strength: 85,
             neural_launch: None,
             dlss_model: 0,
             dlss_rr: false,
@@ -4329,6 +4334,10 @@ impl Settings {
         self.motion_blur.sanitize();
         self.game_control.sanitize();
         self.exposure = self.exposure.clamp(0.25, 4.0);
+        if self.neural_studio > 2 {
+            self.neural_studio = 0;
+        }
+        self.neural_studio_strength = self.neural_studio_strength.min(150);
         if self.neural_ssil > 2 {
             self.neural_ssil = 0;
         }
@@ -4916,6 +4925,11 @@ impl Settings {
                 AoMethod::Legacy
             },
             neural_ssil: if neural { self.neural_ssil } else { 0 },
+            studio_gain: match (cfg!(target_os = "macos"), self.neural_studio) {
+                (true, 1) => f32::from(self.neural_studio_strength.min(150)) / 100.0,
+                (true, 2) => -f32::from(self.neural_studio_strength.min(150)) / 100.0,
+                _ => 0.0,
+            },
             screen_indirect: neural || (self.ao_method == 1 && self.screen_indirect_light),
             screen_indirect_intensity: if neural && self.screen_indirect_intensity == 0.0 {
                 SCREEN_INDIRECT_INTENSITY
@@ -7357,6 +7371,25 @@ mod tests {
 
         assert!(loaded.window_fullscreen);
         let _ = std::fs::remove_dir_all(path.parent().expect("settings directory"));
+    }
+
+    #[test]
+    fn neural_studio_does_not_replace_scene_lighting_or_require_indirect_light() {
+        let mut s = Settings {
+            screen_indirect_light: false,
+            ray_tracing: RayTracingSettings::DELUXE,
+            ..Settings::default()
+        };
+        let mut expected = s.render_settings();
+        assert_eq!(expected.studio_gain, 0.0);
+        for (mode, gain) in [(1, 0.85), (2, -0.85), (0, 0.0), (255, 0.0)] {
+            s.neural_studio = mode;
+            expected.studio_gain = if cfg!(target_os = "macos") { gain } else { 0.0 };
+            assert_eq!(s.render_settings(), expected);
+        }
+        s.neural_studio_strength = 255;
+        let safe = s.sanitized();
+        assert_eq!((safe.neural_studio, safe.neural_studio_strength), (0, 150));
     }
 
     #[cfg(target_os = "macos")]

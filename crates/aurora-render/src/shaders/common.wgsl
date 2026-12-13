@@ -129,7 +129,7 @@ struct Frame {
     screen: vec4<f32>,          // width, height, 1/w, 1/h
     misc: vec4<f32>,            // x ssao, y ssr, z water reflection texture, w reflection pass (2: mirrored)
     clip_plane: vec4<f32>,      // reflection passes: keep dot(n, p) + w >= 0
-    cam_right: vec4<f32>,       // camera right axis, w unused
+    cam_right: vec4<f32>,       // camera right axis, w studio gain (negative for split)
     cam_up: vec4<f32>,          // camera up axis, camera-local macro waterline
     water_fog: vec4<f32>,       // linear fog color, w density (kd)
     water_params: vec4<f32>,    // x ks, y fresnel scale, z fresnel offset, w blur multiplier
@@ -3027,6 +3027,58 @@ fn screen_indirect(frag: vec2<f32>) -> vec3<f32> {
     return (textureSampleLevel(il_tex, lin_clamp, screen_uv(frag), 0.0).rgb * share + foreground) * ao + fiber;
 }
 
+// Mac fork: fitted Lambert response of three soft area lights, trained
+// only on synthetic normals (scripts/gfx-004/studio.py). The camera basis
+// gives a consistent warm key and cool rim as the avatar or camera turns.
+// The response is irradiance over pi. Albedo and metallic stay with the
+// material, and specular highlights, fullbright and emission stay separate.
+fn studio_irradiance(n: vec3<f32>) -> vec3<f32> {
+    let h0 = max(vec4<f32>(0.0),
+        n.x * vec4<f32>(0.3124094, 0.5393164, -0.3731092, -0.2506428) +
+        n.y * vec4<f32>(0.5698134, 0.2625966, -0.1037297, -0.1868989) +
+        n.z * vec4<f32>(0.1478780, -0.0993794, -0.1671140, 0.0830627) +
+        vec4<f32>(0.6896147, -0.2313162, -0.5086830, -0.4234285));
+    let h1 = max(vec4<f32>(0.0),
+        n.x * vec4<f32>(0.2262481, 0.0147028, -0.6546826, -0.2206655) +
+        n.y * vec4<f32>(-0.1364830, -0.0437756, 0.4493935, 0.0836073) +
+        n.z * vec4<f32>(-0.2248795, 0.1569822, 0.5347486, -0.2066794) +
+        vec4<f32>(0.4430833, -0.3968751, -0.0073502, -0.3210888));
+    let h2 = max(vec4<f32>(0.0),
+        n.x * vec4<f32>(-0.1346017, 0.0718697, -0.0141028, 0.6104249) +
+        n.y * vec4<f32>(-0.1719372, -0.0153232, -0.5831323, 0.6365030) +
+        n.z * vec4<f32>(-0.1739786, -0.3699506, -0.3397716, -0.6981716) +
+        vec4<f32>(-0.5943277, -0.3959604, -0.1167777, 0.0146805));
+    let r = 0.1944183
+        + dot(h0, vec4<f32>(0.1898452, -0.0369570, 0.0358233, 0.1828375))
+        + dot(h1, vec4<f32>(-0.3510407, -0.0753470, 0.5243130, -0.2209690))
+        + dot(h2, vec4<f32>(-0.1681348, 0.1748525, 0.0611579, 0.2162592));
+    let g = 0.1224255
+        + dot(h0, vec4<f32>(0.2439505, 0.0597534, 0.1224676, 0.2368481))
+        + dot(h1, vec4<f32>(-0.1466508, 0.2546515, 0.2678349, -0.1746908))
+        + dot(h2, vec4<f32>(-0.1578026, -0.2515307, -0.0549320, 0.3083187));
+    let b = 0.0326840
+        + dot(h0, vec4<f32>(0.3976243, 0.3096526, 0.1072315, -0.0035387))
+        + dot(h1, vec4<f32>(0.1450382, 0.2547912, 0.0035916, -0.2170517))
+        + dot(h2, vec4<f32>(0.1117140, 0.0457047, -0.2386972, 0.3805566));
+    return clamp(vec3<f32>(r, g, b), vec3<f32>(0.0), vec3<f32>(1.25));
+}
+
+fn diffuse_fill(normal: vec3<f32>, frag: vec2<f32>) -> vec3<f32> {
+    let bounce = screen_indirect(frag);
+    let gain = frame.cam_right.w;
+    if (gain == 0.0 || in_reflection_pass()) { return bounce; }
+    if (gain < 0.0) {
+        let tile = frame_photo();
+        let x = screen_uv(frag).x;
+        if (select(x, tile.x + tile.z * x, tile.z > 0.0) < 0.5) { return bounce; }
+    }
+    let right = frame.cam_right.xyz;
+    let up = frame.cam_up.xyz;
+    let n = vec3<f32>(dot(normal, right), dot(normal, up), dot(normal, cross(right, up)));
+    let ao = clamp(screen_ao(frag), 0.0, 1.0);
+    return bounce + studio_irradiance(n) * (abs(gain) * ao);
+}
+
 // `screen_sky` and `screen_open` in a reflection pass, which has no screen
 // of the traced light: how open the place the pass is drawn from is, for
 // all its faces (rt_gi.wgsl `gi_points`: texel 0 a probe's capture, 1 the
@@ -3344,7 +3396,7 @@ fn shade_pbr(base: vec3<f32>, metallic: f32, roughness_in: f32, env_roughness_in
         occl *= sky;
     }
     col += diffuse_color * amb * ao * mat_ao * sky;
-    col += diffuse_color * screen_indirect(frag) * mat_ao;
+    col += diffuse_color * diffuse_fill(n, frag) * mat_ao;
     if (legacy) {
         return col;
     }
@@ -4083,13 +4135,13 @@ fn ll_classic_sun_ambient(base: vec3<f32>, n: vec3<f32>, shadow: f32, frag: vec2
         let irr = ll_ssao(a.amblit * ll_ambient_lighting(n), frag);
         let sun_contrib = vec3<f32>(classic_shadowed(pow(nl_sun, 1.2), shadow));
         // GTAO's indirect light (Aurora's own: the Legacy Viewer has none)
-        return (srgb_to_linear(irr * 0.9 + ll_linear_to_srgb(sun_contrib) * sunlit * 0.7) + screen_indirect(frag)) * base;
+        return (srgb_to_linear(irr * 0.9 + ll_linear_to_srgb(sun_contrib) * sunlit * 0.7) + diffuse_fill(n, frag)) * base;
     }
     // linear mode: grey sky ambient, linear sunlight, plain lambert
     let amb_lin = srgb_to_linear(a.amblit * ll_ambient_lighting(n));
     let amb_grey = vec3<f32>(dot(amb_lin, vec3<f32>(0.2126, 0.7152, 0.0722)));
     let irr = ll_ssao(select(amb_grey, amb_lin, colored_sky_ambient()), frag);
-    return (irr + classic_shadowed(nl_sun, shadow) * srgb_to_linear(a.sunlit) * sun_glass + screen_indirect(frag)) * base;
+    return (irr + classic_shadowed(nl_sun, shadow) * srgb_to_linear(a.sunlit) * sun_glass + diffuse_fill(n, frag)) * base;
 }
 
 // Local lights on a classic surface (multiPointLightF): light color x n.l x
@@ -4157,7 +4209,7 @@ fn ll_classic_pbr(base: vec3<f32>, metallic: f32, roughness_in: f32, env_roughne
     }
     var col = srgb_to_linear(ll_linear_to_srgb(irr * diffuse_color) + ll_linear_to_srgb(final_sun) * 1.1);
     // GTAO's indirect light (Aurora's own: the Legacy Viewer has none)
-    col += diffuse_color * screen_indirect(frag) * mat_ao;
+    col += diffuse_color * diffuse_fill(n, frag) * mat_ao;
     // pbrBaseLight adds the image based specular (pbrIbl: radiance x
     // (F0 x brdf.x + brdf.y) x ao) on classic skies too. LL samples its
     // reflection probes; without them the radiance is the sky reflection,

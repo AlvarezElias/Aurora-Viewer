@@ -20,6 +20,8 @@ fn shader_struct(shader: &str, name: &str) -> String {
 fn surroundings(common: &str) -> String {
     let mut source = String::from(
         "struct Frame {
+    cam_right: vec4<f32>,
+    cam_up: vec4<f32>,
     sun_dir: vec4<f32>,
     sun_color: vec4<f32>,
     ground_color: vec4<f32>,
@@ -61,6 +63,9 @@ fn projector_at(i: i32, world_pos: vec3<f32>, n: vec3<f32>, frag: vec2<f32>) -> 
 fn projector_ambiance(at: LightAt, nl: f32, lit: f32) -> vec3<f32> { return vec3<f32>(0.3, 0.2, 0.1); }
 fn ll_classic_mode() -> bool { return classic_mode; }
 fn colored_sky_ambient() -> bool { return true; }
+fn screen_uv(frag: vec2<f32>) -> vec2<f32> { return frag; }
+fn frame_photo() -> vec4<f32> { return frame.ground_color; }
+fn in_reflection_pass() -> bool { return reflection_probe; }
 fn screen_ao(frag: vec2<f32>) -> f32 { lookups += 1u; return 0.8; }
 fn screen_sky(frag: vec2<f32>) -> f32 { lookups += 1u; return 0.9; }
 fn screen_indirect(frag: vec2<f32>) -> vec3<f32> { lookups += 1u; return vec3<f32>(0.02, 0.03, 0.05); }
@@ -96,6 +101,8 @@ fn same(a: vec3<f32>, b: vec3<f32>) -> bool {
 }
 ";
     for name in [
+        "studio_irradiance",
+        "diffuse_fill",
         "projector_walk",
         "next_light",
         "ll_light_atten",
@@ -583,4 +590,34 @@ fn a_map_a_face_does_not_have_is_its_reserved_texel_unread() {
     assert!(body.contains(
         "    m.n = n;\n    if (!lean || rec.tex.y != 1u) {\n        let mapped = perturb_normal(n, in.world_pos, in.uv_t, in.tangent, in.tangent_sign, front, nrm_s.xyz);\n        if (rec.tex.y != 1u) {\n            m.n = mapped;\n        }\n    }\n"
     ));
+}
+
+#[test]
+fn studio_fill_respects_the_split_across_tiles_and_skips_reflections_gpu() {
+    let source = surroundings(&crate::common_wgsl().replace("\r\n", "\n"))
+        + "
+fn rule(v: vec4<f32>) -> f32 {
+    frame.cam_right = vec4<f32>(1.0, 0.0, 0.0, v.x);
+    frame.cam_up = vec4<f32>(0.0, 1.0, 0.0, 0.0);
+    frame.ground_color = vec4<f32>(v.y, 0.0, v.z, 1.0);
+    reflection_probe = v.w > 0.0;
+    let n = vec3<f32>(0.0, 0.0, 1.0);
+    return diffuse_fill(n, vec2<f32>(0.5)).r;
+}";
+    let cases = [
+        [0.0, 0.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0, 0.0],
+        [-1.0, 0.0, 0.5, 0.0],
+        [-1.0, 0.5, 0.5, 0.0],
+        [1.0, 0.0, 0.0, 1.0],
+        [0.5, 0.0, 0.0, 0.0],
+    ];
+    let Some(r) = evaluate(&source, &cases) else {
+        return;
+    };
+    assert!(r[1] > r[0] + 0.1);
+    assert_eq!(r[0], r[2]);
+    assert_eq!(r[1], r[3]);
+    assert_eq!(r[0], r[4]);
+    assert!((r[5] - (r[0] + r[1]) * 0.5).abs() < 1e-5);
 }
