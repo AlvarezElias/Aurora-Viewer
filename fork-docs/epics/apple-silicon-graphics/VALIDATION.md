@@ -4,6 +4,8 @@
 
 ## Evidence available now
 
+[GFX-001 portrait reuse](tasks/GFX-001/SCALER-REUSE-2026-12-13.md) records the feature-branch measurements. The [upstream assessment](tasks/GFX-001/UPSTREAM.md) describes the separate baseline needed before an official proposal.
+
 The [GFX-004 experiment](tasks/GFX-004/PUBLIC-WEIGHTS-2026-11-30.md) records the three synthetic fixtures, the two reviewable edits, the withheld avatar and local time and memory measurements. Human appearance review remains open. These measurements were taken before the 2026-12-01 upstream merge.
 
 ## Reproducible experiment record

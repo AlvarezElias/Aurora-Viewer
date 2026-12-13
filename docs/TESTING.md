@@ -16,6 +16,46 @@ cargo run -p aurora-viewer -- --title "Test my-task"
 
 The logs are in `%LOCALAPPDATA%\Aurora\AuroraViewer\data\logs\`.
 
+**Personal-fork MetalFX probe (macOS, GFX-001):** from its task worktree,
+create `.scratch/swift-module-cache`, then run
+`xcrun swift -warnings-as-errors -module-cache-path .scratch/swift-module-cache scripts/metalfx-probe.swift support`.
+Replace `support` with `smoke` to encode four synthetic 320 × 180 → 640 × 360
+frames (reverse-Z, zero motion/jitter, fixed exposure, first-use and cut resets).
+Prefix the smoke command with `env MTL_DEBUG_LAYER=1` to enable Metal API validation.
+The tool emits JSON: exit 0 means support/smoke success, 2 means unsupported,
+and 1 means invalid arguments, initialization, GPU or output-check failure.
+`simulate-unsupported` returns 2 before selecting a device or creating a scaler;
+it tests only the diagnostic refusal branch, not an unsupported physical GPU.
+The smoke run scans RGB pixels after one bounded diagnostic readback (30 s
+completion timeout, absolute-error tolerance 0.03). It opens no viewer, reads no
+viewer settings/assets and changes no rendering mode. This native-only probe
+does not prove wgpu interoperability, temporal image quality or a speedup over
+FSR. See the personal
+[experiment record](../fork-docs/epics/apple-silicon-graphics/tasks/GFX-001/EXPERIMENT.md).
+
+**Personal-fork renderer integration (GFX-001, under validation):**
+`AURORA_AA=8` requests native MetalFX on macOS with quality ratios selected by
+`AURORA_FSR_QUALITY=0..4`; unsupported initialization falls back to FSR 3.1.
+`AURORA_METALFX_DISABLE=1` simulates refusal for this launch. All other AA
+modes keep their existing implementation. Native reconstruction runs before
+postprocessing; current-frame alpha, HUDs and UI retain their normal paths.
+Use offline demo captures at matching input/output dimensions for comparison.
+
+**Personal-fork wgpu/MetalFX round trip (macOS 13+, GFX-001):** run
+`env MTL_DEBUG_LAYER=1 cargo run --locked -p aurora-render --example metalfx_interop -- smoke`
+from the task worktree. This opt-in executable runs eight synthetic frames
+at 320×180 → 640×360 and 192×128 → 384×256, with an actual wgpu producer and
+non-identity wgpu consumer around native MetalFX. Exit 0 means all frames
+passed the numerical oracle; exit 2 is an unsupported device/platform;
+exit 1 is a bad mode, initialization/GPU error or failed output check.
+`simulate-unsupported` returns 2 before GPU allocation. After building,
+`target/debug/examples/metalfx_interop skip-native` must fail with exit 1:
+it omits native writes to verify that the oracle rejects the zero sentinel.
+The tool reads no shared viewer settings/assets and opens no viewer. Its
+30-second bounded wait and CPU mapping are diagnostics only. Zero motion,
+zero jitter and quadrant interiors do not test temporal quality or FSR parity.
+See the fork [round-trip record](../fork-docs/epics/apple-silicon-graphics/tasks/GFX-001/INTEROP-2026-11-27.md).
+
 The VR preferences can be inspected offline with `AURORA_DEMO_OPTIONS=vr`.
 Headset movement and resolution checks are listed in [VR.md](VR.md#movement-and-camera-preferences).
 
@@ -189,6 +229,7 @@ Actual grid login and teleporting are performed by the human.
 | `AURORA_EMOJI_FONT=<path>` | Uses another emoji font than the built-in one (PNG bitmaps: CBDT or sbix) |
 | `AURORA_MAX_AVATARS`, `AURORA_MAX_COMPLEXITY`, `AURORA_AA`, `AURORA_PROJECTOR_SHADOWS` | Override these settings |
 | `AURORA_SHADOWS=0..4` | Override the shadow quality, the Shadows switch with it (details below) |
+| `AURORA_METALFX_DISABLE=1` | Refuse native MetalFX for this launch; test the FSR fallback |
 | `AURORA_BLEND_ORDER=<0..5>` | Override the order of transparent surfaces: 0 sorted (Standard), 1 to 4 exact, from fast to full, 5 stochastic |
 | `AURORA_LOCAL_LIGHTS=0..64` | Overrides "Maximum nearby lights" (Graphics › Light) |
 | `AURORA_PROJECTOR_SHADOW_LIMIT=1..16` | Override the projector shadow budget (default 2) |
@@ -381,7 +422,8 @@ dark, and in Preferences › Graphics › Image the tone mapping, its mix and
 the sharpness are greyed (the exposure too, under Light).
 
 `AURORA_AA`: 0 none, 1 FXAA, 2 to 4 MSAA 2x / 4x / 8x, 5 TAA, 6 SMAA, 7 AMD
-FSR 3.1 (its mode from `AURORA_FSR_QUALITY`, see below). Without
+FSR 3.1 (its mode from `AURORA_FSR_QUALITY`, see below), 8 native MetalFX
+with the same quality ratios and FSR fallback. Without
 it, the demo keeps the setting saved in its profile: 6 (SMAA) for a new
 profile, 3 (MSAA 4x) for a profile created when that was the default. MSAA
 has its own multisampled depth, filled by its own prepass (terrain and
@@ -402,6 +444,15 @@ too. Like the other overrides of settings, the values are saved with the
 profile of the run: the next run without the variable keeps them. On a grid
 launch that profile is the tester's own: set Shadows back in Preferences
 after the test.
+
+**Native reconstruction switch regression (personal fork):** with `AURORA_AA=8`,
+`AURORA_DEMO_AA_SWITCH=600:7,750:10,900:5,1050:10` exercises FSR, native
+MetalFX, TAA and native MetalFX again through the real settings path. Native
+history is recreated at method/size changes. Use switch mode 10 for AA 8 because 8 and 9 control frame generation.
+An odd window with `AURORA_FSR_QUALITY=4` checks the native maximum scale:
+input dimensions round up so the real ratio never exceeds 3.
+`AURORA_METALFX_DISABLE=1` forces initialization refusal for the launch, so
+the native choice must log the refusal and render through FSR 3.1.
 
 `AURORA_BLEND_ORDER`: the setting Preferences › Graphics › Image ›
 Transparency, "Order of transparent surfaces" (a list of Standard, Exact
@@ -1142,6 +1193,10 @@ clamp both paths. Repeat with the joystick flycam active.
 Several frames separated by commas (`2500,2600`) save one file each,
 `<file>-<frame>.png`. The frames-per-second cap in the background ("Limit
 when unfocused") is ignored during a screenshot.
+
+`AURORA_CAPTURE_EXIT` is enabled by presence, including a value of `0`. Omit
+the variable entirely to keep a captured demo open for human validation;
+with several capture frames, automatic exit follows the last one.
 
 ## Camera, movement and pointer
 
@@ -5223,7 +5278,7 @@ both open states and the selection count. Capture at frame 620.
   swapchain itself, is made again for it. For example
   `AURORA_DEMO_WINDOW_SIZE_SWITCH=700:1280x720,710:1400x800,720:1600x900,900:1000x600`.
 - **`AURORA_DEMO_AA_SWITCH=<frame>:<mode>[,<frame>:<mode>…]`**: the
-  anti-aliasing changes at each frame given (modes of `AURORA_AA`; 8 and 9
+  anti-aliasing changes at each frame given (0 to 7 as in `AURORA_AA`, 10 for MetalFX, 8 and 9
   turn frame generation off and on, as its switch in Preferences ›
   Graphics › Image would). A change
   of MSAA samples, or of SSR, compiles the scene's pipelines on a worker

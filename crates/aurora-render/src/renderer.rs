@@ -950,6 +950,11 @@ struct SsaoU {
     params: [f32; 4],
 }
 
+#[cfg(any(target_os = "macos", test))]
+fn is_thumbnail(s: SnapshotSpec) -> bool {
+    s.cube.is_none() && (s.width, s.height) == (256, 256) && s.photo == (256, 256) && !s.interface && !s.huds
+}
+
 struct Taa {
     pipeline: wgpu::RenderPipeline,
     layout: wgpu::BindGroupLayout,
@@ -964,15 +969,27 @@ struct Taa {
     /// whichever one existed when they were made (`remake_taa` follows
     /// every rebuild of the targets).
     motion: Option<wgpu::TextureView>,
-    /// FSR 3.1 in the place of the TAA pass (`AURORA_FSR=1`, fsr.rs), with
-    /// the post bind group reading its image.
+    /// FSR 3.1 instead of TAA, including refused native reconstruction,
+    /// with the post bind group reading its image.
     fsr: Option<(crate::fsr::Fsr, wgpu::BindGroup)>,
     /// DLSS in FSR's place (`AURORA_DLSS=1`, dlss.rs), with the post bind
     /// group reading its image; FSR stays beside it for the display depth
     /// and for the day DLSS fails.
     dlss: Option<(crate::dlss::Dlss, wgpu::BindGroup)>,
+    #[cfg(target_os = "macos")]
+    metalfx: Option<(crate::metalfx::MetalFx, wgpu::BindGroup)>,
     parity: usize,
     reset: bool,
+}
+
+impl Taa {
+    fn upscale_size(&self) -> Option<(u32, u32)> {
+        #[cfg(target_os = "macos")]
+        if let Some((native, _)) = &self.metalfx {
+            return Some(native.display_size());
+        }
+        self.fsr.as_ref().map(|(fsr, _)| fsr.display_size())
+    }
 }
 
 /// The depth prepass's colour target this frame, when something reads the
@@ -1021,9 +1038,39 @@ pub(crate) const SCREEN_SOLID_ALPHA: f64 = 0.95;
 /// FSR's upscale ratio under `aa`, none without FSR.
 fn fsr_ratio(aa: AntiAliasing) -> Option<f32> {
     match aa {
-        AntiAliasing::Fsr(q) => Some(q.ratio()),
+        AntiAliasing::Fsr(q) | AntiAliasing::MetalFx(q) => Some(q.ratio()),
         _ => None,
     }
+}
+
+/// Native history cannot follow a discontinuous view. World/origin cuts are
+/// explicit; large one-frame camera jumps and lens changes also start afresh.
+/// Ordinary motion remains reprojected, including the normal raster jitter.
+#[cfg(any(target_os = "macos", test))]
+fn native_history_reset(requested: bool, world_cut: bool, previous: Option<(Mat4, Mat4)>, proj: Mat4, view: Mat4) -> bool {
+    let Some((prev_proj, prev_view)) = previous else {
+        return true;
+    };
+    if requested || world_cut || !prev_proj.is_finite() || !prev_view.is_finite() || !proj.is_finite() || !view.is_finite() {
+        return true;
+    }
+    let before = prev_view.inverse();
+    let now = view.inverse();
+    if !before.is_finite() || !now.is_finite() {
+        return true;
+    }
+    let moved = before.w_axis.truncate().distance_squared(now.w_axis.truncate()) > 25.0;
+    let turned = before
+        .z_axis
+        .truncate()
+        .normalize_or_zero()
+        .dot(now.z_axis.truncate().normalize_or_zero())
+        < std::f32::consts::FRAC_1_SQRT_2;
+    let lens = [prev_proj.x_axis.x, prev_proj.y_axis.y, prev_proj.w_axis.z]
+        .into_iter()
+        .zip([proj.x_axis.x, proj.y_axis.y, proj.w_axis.z])
+        .any(|(old, new)| (old - new).abs() > old.abs().max(1e-6) * 0.1);
+    moved || turned || lens
 }
 
 /// `AURORA_FSR_BLEND_MOTION=0`: the blended faces give FSR no motion of
@@ -2275,6 +2322,9 @@ pub(crate) struct Backend {
     /// history, made apart, in `taa_bytes`.
     target_bytes: Option<(u64, u64)>,
     taa_bytes: u64,
+    /// Only the opposite view during a 256px thumbnail round trip.
+    #[cfg(target_os = "macos")]
+    spare_scaler: Option<crate::metalfx::MetalFx>,
     surface_srgb: bool,
     egui: EguiSlot,
     ui_blur: Option<crate::ui_blur::Blur>,
@@ -5590,6 +5640,8 @@ impl Backend {
             snapshot_window: None,
             target_bytes: None,
             taa_bytes: 0,
+            #[cfg(target_os = "macos")]
+            spare_scaler: None,
             surface_srgb,
             egui,
             ui_blur: None,
@@ -7617,7 +7669,7 @@ impl Backend {
         // The sun, local lights and GI need the visible receiver even with
         // AO and contact shadows off (#5004). FSR reads its depth and motion too
         // (`fsr_blend_normal`), to keep their own history.
-        let ao_or_fsr_depth = (s.ssao > 0 && (legacy_ao || gtao_ao)) || matches!(s.aa, AntiAliasing::Fsr(_));
+        let ao_or_fsr_depth = (s.ssao > 0 && (legacy_ao || gtao_ao)) || matches!(s.aa, AntiAliasing::Fsr(_) | AntiAliasing::MetalFx(_));
         let ao_depth = (ao_or_fsr_depth || rt.is_some()).then(|| {
             // copied in turn for the contact shadows
             let copies = wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC;
@@ -8545,11 +8597,29 @@ impl Backend {
     }
 
     fn remake_taa(&mut self) {
+        #[cfg(target_os = "macos")]
+        let spare = self.spare_scaler.take().filter(|native| {
+            !self.targets_shrunk
+                && matches!(self.settings.aa, AntiAliasing::MetalFx(_))
+                && native.matches(self.scene_size(), self.taa_display())
+        });
+        #[cfg(target_os = "macos")]
+        let reused = spare.as_ref().map_or(0, |native| native.measured_bytes);
         let before = self.live_bytes();
         let old = self.taa.as_mut().and_then(|t| t.dlss.take()).map(|(dlss, _)| dlss);
         let aside = self.dlss_aside.take().map(|(dlss, _)| dlss);
-        let (taa, kept, aside) = self.make_taa(old, aside);
+        let (taa, kept, aside) = self.make_taa(
+            old,
+            aside,
+            #[cfg(target_os = "macos")]
+            spare,
+        );
         self.taa_bytes = self.live_bytes().saturating_sub(before) + kept;
+        // A parked scaler was already live before the allocation delta.
+        #[cfg(target_os = "macos")]
+        {
+            self.taa_bytes += reused;
+        }
         self.taa = Some(taa);
         self.dlss_aside = aside.map(|dlss| (dlss, Instant::now()));
     }
@@ -8564,7 +8634,9 @@ impl Backend {
     /// resolution, which must stay coarse.
     fn fsr_upscale(&self) -> Option<f32> {
         match self.settings.aa {
-            AntiAliasing::Fsr(q) if self.snapshot_window.is_none() && self.rlva_resolution_divisor <= 1 => Some(q.ratio()),
+            AntiAliasing::Fsr(q) | AntiAliasing::MetalFx(q) if self.snapshot_window.is_none() && self.rlva_resolution_divisor <= 1 => {
+                Some(q.ratio())
+            }
             _ => None,
         }
     }
@@ -8721,7 +8793,7 @@ impl Backend {
         let forced = size.is_some();
         let size = size.unwrap_or_else(|| match self.fsr_upscale() {
             // (DLSS takes Streamline's own size for the mode, else rounds up to its smallest, dlss.rs)
-            Some(ratio) if crate::dlss::wanted(self.settings.dlss) => {
+            Some(ratio) if self.dlss_wanted() => {
                 // (a start Streamline refuses here is the device's, shown in
                 // Preferences whichever view met it, dlss.rs `refused_here`)
                 // the size of the feature Dlss::new will make: Ray
@@ -8732,7 +8804,10 @@ impl Backend {
                 crate::dlss::optimal_size(&self.device, &self.lost, window, ratio, rr)
                     .unwrap_or_else(|| crate::dlss::render_size(window, ratio))
             }
-            Some(ratio) => crate::fsr::render_size(window, ratio),
+            Some(ratio) => match self.settings.aa {
+                AntiAliasing::MetalFx(quality) => quality.native_render_size(window),
+                _ => crate::fsr::render_size(window, ratio),
+            },
             None => crate::rlva::resolution::render_size(window, self.rlva_resolution_divisor, scale),
         });
         if !forced {
@@ -9113,6 +9188,8 @@ impl Backend {
         let mut targets_dirty = pipelines_dirty
             || s.render_scale_percent != self.settings.render_scale_percent
             || fsr_ratio(s.aa) != fsr_ratio(self.settings.aa)
+            // Same nominal ratio, different rounding on odd-sized windows.
+            || matches!(s.aa, AntiAliasing::MetalFx(_)) != matches!(self.settings.aa, AntiAliasing::MetalFx(_))
             || s.dlss != self.settings.dlss
             || (s.aa == AntiAliasing::Smaa) != (self.settings.aa == AntiAliasing::Smaa)
             || s.ssao.min(1) != self.settings.ssao.min(1)
@@ -9180,9 +9257,13 @@ impl Backend {
         self.settings = s;
         self.previews.set_anti_aliasing(self.settings.aa);
         self.follow_ray_tracing();
-        if matches!(s.aa, AntiAliasing::Taa | AntiAliasing::Fsr(_)) {
+        #[cfg(target_os = "macos")]
+        if !matches!(s.aa, AntiAliasing::MetalFx(_)) {
+            self.spare_scaler = None;
+        }
+        if matches!(s.aa, AntiAliasing::Taa | AntiAliasing::Fsr(_) | AntiAliasing::MetalFx(_)) {
             // FSR in the place of the TAA pass, or the TAA pass again
-            if !taa_was || fsr_ratio(s.aa).is_some() != self.taa.as_ref().is_some_and(|t| t.fsr.is_some()) {
+            if !taa_was || fsr_ratio(s.aa).is_some() != self.taa.as_ref().is_some_and(|t| t.upscale_size().is_some()) {
                 if targets_dirty {
                     // (made once by the targets' remake below, at their
                     // new size: `taa_pending`)
@@ -9367,7 +9448,12 @@ impl Backend {
     /// the DLSS to set aside now: the window's while a snapshot draws, a
     /// snapshot's once back at the window (the next film frame's); any
     /// other is let go.
-    fn make_taa(&self, old: Option<crate::dlss::Dlss>, aside: Option<crate::dlss::Dlss>) -> (Taa, u64, Option<crate::dlss::Dlss>) {
+    fn make_taa(
+        &self,
+        old: Option<crate::dlss::Dlss>,
+        aside: Option<crate::dlss::Dlss>,
+        #[cfg(target_os = "macos")] spare: Option<crate::metalfx::MetalFx>,
+    ) -> (Taa, u64, Option<crate::dlss::Dlss>) {
         let device = &self.device;
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("taa"),
@@ -9427,9 +9513,9 @@ impl Backend {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let with_fsr = matches!(self.settings.aa, AntiAliasing::Fsr(_));
-        // unread under FSR, whose own history replaces it
-        let history_size = if with_fsr { (1, 1) } else { self.scene_size() };
+        let with_upscaler = matches!(self.settings.aa, AntiAliasing::Fsr(_) | AntiAliasing::MetalFx(_));
+        // Unread under reconstruction, whose native/FSR history replaces it
+        let history_size = if with_upscaler { (1, 1) } else { self.scene_size() };
         let mk = || {
             make_view(
                 device,
@@ -9497,24 +9583,39 @@ impl Backend {
         let post_bg = |v: &wgpu::TextureView| self.post_taa_group(v);
         let post_bgs = [post_bg(&history[0]), post_bg(&history[1])];
         let display = self.taa_display();
-        // FSR first: it is what draws when DLSS cannot, so with video
-        // memory for one of the two it is FSR's, and a DLSS refused its
-        // textures (Dlss::new's own error scope) leaves FSR drawing
-        let fsr = with_fsr.then(|| {
-            let fsr = crate::fsr::Fsr::new(
-                device,
-                self.scene_size(),
-                display,
-                DEPTH_FORMAT,
-                &crate::fsr::Inputs {
-                    color: &self.targets.color,
-                    // the prepass and the blended faces at least half
-                    // covered, whose motion the same pass wrote
-                    depth: self.targets.ao_depth.as_ref().map_or(&self.targets.depth_ss, |(_, view)| view),
-                    motion: motion_read,
-                    opaque: &self.targets.scene_copy,
-                },
-            );
+        let inputs = crate::fsr::Inputs {
+            color: &self.targets.color,
+            depth: self.targets.ao_depth.as_ref().map_or(&self.targets.depth_ss, |(_, view)| view),
+            motion: motion_read,
+            opaque: &self.targets.scene_copy,
+        };
+        #[cfg(target_os = "macos")]
+        let metalfx = if let Some(mut native) = spare {
+            native.bind(device, &inputs);
+            let bg = post_bg(native.output());
+            Some((native, bg))
+        } else if matches!(self.settings.aa, AntiAliasing::MetalFx(_)) {
+            let before = self.live_bytes();
+            match crate::metalfx::MetalFx::new(device, self.scene_size(), display, DEPTH_FORMAT, &inputs) {
+                Ok(mut native) => {
+                    native.measured_bytes = self.live_bytes().saturating_sub(before);
+                    let bg = post_bg(native.output());
+                    Some((native, bg))
+                }
+                Err(error) => {
+                    log::warn!("MetalFX refused ({error}); using FSR 3.1");
+                    None
+                }
+            }
+        } else {
+            None
+        };
+        #[cfg(target_os = "macos")]
+        let native_active = metalfx.is_some();
+        #[cfg(not(target_os = "macos"))]
+        let native_active = false;
+        let fsr = (with_upscaler && !native_active).then(|| {
+            let fsr = crate::fsr::Fsr::new(device, self.scene_size(), display, DEPTH_FORMAT, &inputs);
             let bg = post_bg(fsr.output());
             (fsr, bg)
         });
@@ -9524,7 +9625,7 @@ impl Backend {
         // textures DLSS would make and drop at every remake, each frame of
         // a window's resize, and an error line each time; Preferences'
         // button asks again, `retry_dlss_if_asked`)
-        let dlss = (with_fsr && !self.targets_shrunk && crate::dlss::wanted(self.settings.dlss) && !crate::dlss::refused_here())
+        let dlss = (self.dlss_wanted() && !self.targets_shrunk && !crate::dlss::refused_here())
             .then(|| {
                 let snapshot = self.snapshot_window.is_some();
                 let inputs = self.dlss_inputs(motion_read);
@@ -9608,6 +9709,8 @@ impl Backend {
             motion,
             fsr,
             dlss,
+            #[cfg(target_os = "macos")]
+            metalfx,
             parity: 0,
             reset: true,
         };
@@ -10556,6 +10659,30 @@ impl Backend {
         }
     }
 
+    /// Swap one private scaler per view, never the scene attachments. No
+    /// extra GPU fence: the same queue orders writes as on consecutive frames.
+    fn snapshot_targets(&mut self, shot: Option<SnapshotSpec>) {
+        #[cfg(target_os = "macos")]
+        let thumbnail = shot.map_or(self.spare_scaler.is_some(), is_thumbnail);
+        #[cfg(target_os = "macos")]
+        let parked = if thumbnail && !self.oom.targets && !self.remake {
+            self.taa
+                .as_mut()
+                .and_then(|taa| taa.metalfx.take())
+                .map(|(native, _)| native.park())
+        } else {
+            self.spare_scaler = None;
+            None
+        };
+        #[cfg(not(target_os = "macos"))]
+        let _ = shot;
+        self.rebuild_targets();
+        #[cfg(target_os = "macos")]
+        {
+            self.spare_scaler = parked.filter(|_| !self.oom.targets && !self.remake);
+        }
+    }
+
     /// A photo frame draws every pass at the photo's size: the render size
     /// (`config`, which every pass reads) takes it for this frame, the
     /// swapchain keeps the window's (it is not reconfigured). The faces of a
@@ -10620,7 +10747,7 @@ impl Backend {
                 first_use(&mut self.oom, "TAA history", true, refused && !self.lost.get());
             }
         } else {
-            self.rebuild_targets();
+            self.snapshot_targets(Some(s));
         }
     }
 
@@ -10664,7 +10791,7 @@ impl Backend {
         self.config.width = w;
         self.config.height = h;
         self.gtao.photo = None;
-        self.rebuild_targets();
+        self.snapshot_targets(None);
     }
 
     /// End of a frame that cannot be drawn (no swapchain image, its
@@ -11396,11 +11523,7 @@ impl Backend {
         let world_size = self.scene_size();
         // the image after the anti-aliasing: FSR's output size, larger than
         // the world's when it upscales
-        let post_size = self
-            .taa
-            .as_ref()
-            .and_then(|t| t.fsr.as_ref())
-            .map_or(world_size, |(fsr, _)| fsr.display_size());
+        let post_size = self.taa.as_ref().and_then(Taa::upscale_size).unwrap_or(world_size);
         // the user's render scale, upscaled smoothly to the window (RLVa's
         // divisor keeps nearest pixels, a photo renders at full size)
         let spatial_upscale = post_size != (self.config.width, self.config.height)
@@ -11942,7 +12065,7 @@ impl Backend {
         let mut depth_jitter = glam::Vec2::ZERO;
         let fu: &FrameParams = if let Some(taa) = &self.taa {
             // FSR's own number of phases (ffxFsr3UpscalerGetJitterOffset)
-            let period = match &taa.fsr {
+            let period = match taa.upscale_size() {
                 Some(_) => u64::from(crate::fsr::jitter_phase_count(world_size.0, post_size.0)),
                 None => 16,
             };
@@ -12099,7 +12222,7 @@ impl Backend {
         if f.photo_tile != Mat4::IDENTITY {
             main.photo = photo_part(f.photo_tile);
         }
-        if self.taa.as_ref().is_some_and(|t| t.fsr.is_some()) {
+        if self.taa.as_ref().is_some_and(|t| t.upscale_size().is_some()) {
             main.tex_lod[0] = crate::fsr::mip_bias(world_size.0, post_size.0);
         }
         {
@@ -12677,7 +12800,7 @@ impl Backend {
         // sharpening of its own any more (NVIDIA's guide 3.11 has the
         // viewer sharpen after it, with a setting): CAS does, as after TAA.
         let dlss_on = self.taa.as_ref().and_then(|t| t.dlss.as_ref()).is_some_and(|(d, _)| d.on());
-        let cas = hdr && (dlss_on || !matches!(self.settings.aa, AntiAliasing::Fsr(_)));
+        let cas = hdr && (dlss_on || !self.taa.as_ref().is_some_and(|taa| taa.fsr.is_some()));
         let (post_sharpen, mut upscale_sharpen) = crate::rlva::resolution::sharpening(f.sharpen, cas, spatial_upscale);
         let mut post = PostU {
             exposure: if hdr { f.exposure } else { 1.0 },
@@ -14171,7 +14294,7 @@ impl Backend {
             &self.pipelines.fsr_blend_normal,
             &self.targets.ao_depth,
             normals.is_some() && n_blend > 0,
-            self.taa.as_ref().is_some_and(|t| t.fsr.is_some()) && fsr_blend_motion(),
+            self.taa.as_ref().is_some_and(|t| t.upscale_size().is_some()) && fsr_blend_motion(),
         ) {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("fsr blended faces motion"),
@@ -15197,7 +15320,7 @@ impl Backend {
                 AntiAliasing::Fsr(_) if self.taa.as_ref().and_then(|t| t.dlss.as_ref()).is_some_and(|(d, _)| d.on()) => {
                     crate::oit_stochastic::SceneHistory::Dlss
                 }
-                AntiAliasing::Fsr(_) => crate::oit_stochastic::SceneHistory::Fsr,
+                AntiAliasing::Fsr(_) | AntiAliasing::MetalFx(_) => crate::oit_stochastic::SceneHistory::Fsr,
                 _ => crate::oit_stochastic::SceneHistory::None,
             };
             let frame = crate::oit_stochastic::Frame {
@@ -15757,7 +15880,35 @@ impl Backend {
         // frame's the last one's, set at the frame's start)
         self.dlss_drew = None;
         stats.dlss_drawing = None;
+        #[cfg(target_os = "macos")]
+        let mut native_commands = None;
         if let Some(taa) = &mut self.taa {
+            #[cfg(target_os = "macos")]
+            if let Some((native, _)) = &mut taa.metalfx {
+                let frame = crate::fsr::FrameInputs {
+                    motion_reproj: main.motion_reproj,
+                    proj: f.proj,
+                    jitter: self.taa_jitter,
+                    reset: native_history_reset(
+                        taa.reset || self.prev_view_proj.is_none(),
+                        self.motion_cut,
+                        self.prev_motion_view,
+                        f.proj,
+                        f.view,
+                    ),
+                    motion_on: taa_motion_now(),
+                    sharpness: None,
+                };
+                match native.encode(&self.device, &self.queue, &mut encoder, &frame) {
+                    Ok(commands) => native_commands = Some(commands),
+                    Err(error) => {
+                        log::error!("MetalFX encode refused: {error}");
+                        let spent = Spent { writes, lists: draw_lists };
+                        return self.skip(index, stats, upload_cmds, frame_uploads, spent);
+                    }
+                }
+                taa.reset = false;
+            }
             if let Some((fsr, _)) = &mut taa.fsr {
                 let reset = taa.reset || self.prev_view_proj.is_none();
                 let was_on = taa.dlss.as_ref().is_some_and(|(dlss, _)| dlss.on());
@@ -15843,7 +15994,7 @@ impl Backend {
                     );
                 }
                 taa.reset = false;
-            } else {
+            } else if taa.upscale_size().is_none() {
                 let w = taa.parity;
                 let u = taa_uniform(
                     Mat4::from_cols_array_2d(&main.motion_reproj),
@@ -15902,6 +16053,12 @@ impl Backend {
                 post_bg = &taa.post_bgs[w];
                 post_src = &taa.history[w];
             }
+        }
+        #[cfg(target_os = "macos")]
+        if let Some((native, bg)) = self.taa.as_ref().and_then(|taa| taa.metalfx.as_ref()) {
+            post_bg = bg;
+            post_src = native.output();
+            post_depth = native.display_depth();
         }
         // ---- depth of field, on the resolved (and TAA-steady) image,
         // before the glow and the tone mapping (not in probe captures)
@@ -17035,6 +17192,8 @@ impl Backend {
                 if let Some((inputs, commands)) = dlss_cmds {
                     extra_cmds.extend([inputs.finish(), commands]);
                 }
+                #[cfg(target_os = "macos")]
+                extra_cmds.extend(native_commands.into_iter().flatten());
                 extra_cmds.push(post);
                 extra_cmds.extend(fg_cmds);
             }
@@ -17066,6 +17225,10 @@ impl Backend {
             index,
             upload_cmds.into_iter().chain(extra_cmds).chain(output_transition),
         );
+        #[cfg(target_os = "macos")]
+        if let Some((native, _)) = self.taa.as_mut().and_then(|taa| taa.metalfx.as_mut()) {
+            native.submitted(&self.queue);
+        }
         self.gpu_frames.submitted(index, submission);
         #[cfg(windows)]
         if !self.external
@@ -17447,6 +17610,24 @@ mod tests {
         assert!(!reflex_alone_logs(Some(1), 1));
         assert!(!reflex_alone_logs(Some(600), 600));
         assert!(!reflex_alone_logs(Some(1), 2));
+    }
+
+    #[test]
+    fn only_standalone_thumbnails_park_the_window_scaler() {
+        let shot = SnapshotSpec {
+            width: 256,
+            height: 256,
+            photo: (256, 256),
+            interface: false,
+            huds: false,
+            cube: None,
+        };
+        assert!(is_thumbnail(shot));
+        assert!(!is_thumbnail(SnapshotSpec { photo: (512, 512), ..shot }));
+        assert!(!is_thumbnail(SnapshotSpec { width: 128, ..shot }));
+        assert!(!is_thumbnail(SnapshotSpec { cube: Some(0), ..shot }));
+        assert!(!is_thumbnail(SnapshotSpec { interface: true, ..shot }));
+        assert!(!is_thumbnail(SnapshotSpec { huds: true, ..shot }));
     }
 
     #[test]
@@ -18009,6 +18190,64 @@ mod tests {
         assert_eq!(cut[3], (4, KIND_PREPASS));
         assert_eq!(cut[8], (6, KIND_NONE));
         assert_eq!(cut[9], (7, KIND_TESTED));
+    }
+
+    #[test]
+    fn native_history_drops_cuts_but_keeps_continuous_camera_motion() {
+        let projection = glam::camera::rh::proj::directx::perspective_infinite_reverse(60.0_f32.to_radians(), 16.0 / 9.0, 0.1);
+        let previous = Some((projection, Mat4::IDENTITY));
+        assert!(native_history_reset(false, false, None, projection, Mat4::IDENTITY));
+        assert!(native_history_reset(true, false, previous, projection, Mat4::IDENTITY));
+        assert!(native_history_reset(false, true, previous, projection, Mat4::IDENTITY));
+        assert!(!native_history_reset(false, false, previous, projection, Mat4::IDENTITY));
+        assert!(!native_history_reset(
+            false,
+            false,
+            previous,
+            projection,
+            Mat4::from_translation(Vec3::new(-0.1, 0.0, 0.0))
+        ));
+        assert!(native_history_reset(
+            false,
+            false,
+            previous,
+            projection,
+            Mat4::from_translation(Vec3::new(-20.0, 0.0, 0.0))
+        ));
+        assert!(native_history_reset(
+            false,
+            false,
+            previous,
+            projection,
+            Mat4::from_rotation_y(std::f32::consts::FRAC_PI_2)
+        ));
+        let changed_lens = glam::camera::rh::proj::directx::perspective_infinite_reverse(90.0_f32.to_radians(), 16.0 / 9.0, 0.1);
+        assert!(native_history_reset(false, false, previous, changed_lens, Mat4::IDENTITY));
+        assert!(native_history_reset(
+            false,
+            false,
+            previous,
+            projection,
+            Mat4::from_cols_array(&[f32::NAN; 16])
+        ));
+    }
+
+    #[test]
+    fn native_quality_keeps_odd_windows_within_the_scaler_ratio() {
+        for quality in [
+            crate::FsrQuality::NativeAa,
+            crate::FsrQuality::Quality,
+            crate::FsrQuality::Balanced,
+            crate::FsrQuality::Performance,
+            crate::FsrQuality::UltraPerformance,
+        ] {
+            let display = (961, 561);
+            let size = quality.native_render_size(display);
+            assert!(display.0 as f32 / size.0 as f32 <= quality.ratio());
+            assert!(display.1 as f32 / size.1 as f32 <= quality.ratio());
+        }
+        assert_eq!(crate::FsrQuality::UltraPerformance.native_render_size((961, 561)), (321, 187));
+        assert_eq!(crate::FsrQuality::NativeAa.native_render_size((961, 561)), (961, 561));
     }
 
     #[test]

@@ -17162,3 +17162,9 @@ ao-cycle-off = Off
 ao-switches-every = Switches every { $time }
 ao-tile-swimming = Swimming
 ao-tile-water-walk = Walk on water
+
+# Native temporal reconstruction (macOS)
+ui-options-metalfx = MetalFX temporal
+ui-options-metalfx-note = Native temporal reconstruction on macOS. FSR 3.1 is used if initialization is unavailable. The mode sets the world resolution; HUDs and interface stay at the window resolution.
+ui-options-reconstruction-mode = Reconstruction mode
+ui-options-metalfx-sharpness-note = Use Sharpness under Color and sharpness for MetalFX.

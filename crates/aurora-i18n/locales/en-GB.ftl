@@ -435,6 +435,7 @@ ui-options-about-appearance = Font, text size, colours and skin.
 ui-fun-cat-warning-body = What comes next flashes: the whole view changes colour and brightness very quickly, in time with music. It can trigger seizures in people with photosensitive epilepsy, even in someone who never had one.
 
 ui-options-color-and-sharpness = Colour and sharpness
+ui-options-metalfx-sharpness-note = Use Sharpness under Colour and sharpness for MetalFX.
 
 ui-options-crash-github-hint = Forgets the GitHub authorisation kept on this computer for crash reports. It can also be revoked on github.com, in Settings › Applications.
 

@@ -13,6 +13,15 @@ planning context, not an instruction to implement every idea. These
 fork-specific instructions stay on `develop`, outside official `main` and
 upstream feature PRs.
 
+**Personal fork platform override (human decision, 2026-11-26).** On this
+fork, agents may compile, lint, test and run offline demos locally on the
+human's Mac. This overrides section 5's GitHub-only macOS build rule, which
+assumes Windows development machines. Follow [FORK_WORKFLOW.md](FORK_WORKFLOW.md#local-builds-and-personal-versions)
+for the pinned toolchain, shared build gate, isolated targets, settings and
+manual local versions. Local debugging does not require a new exception on
+each turn. CI remains an additional cross-platform check; automatic Nightly
+beta publication is disabled on the personal fork.
+
 For personal-fork collaboration and the available project skills, also follow
 [fork-docs/COLLABORATION.md](fork-docs/COLLABORATION.md). Research Markdown is
 the source of the generated presentation; preserve the distinction between

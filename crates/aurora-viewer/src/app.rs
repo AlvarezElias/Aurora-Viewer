@@ -12648,10 +12648,11 @@ impl App {
         };
         crate::scene::blend_order::set_user(self.settings.blend_order, gfx.renderer.blend_exact_supported() && !msaa);
         if let Some(mode) = crate::demo::aa_switch::due(&mut self.aa_switch_demo, self.frame_count) {
-            if mode >= 8 {
+            if matches!(mode, 8 | 9) {
                 log::info!("demo: frame generation {} at frame {}", mode == 9, self.frame_count);
                 self.settings.fsr_fg = mode == 9;
             } else {
+                let mode = if mode == 10 { 8 } else { mode };
                 log::info!("demo: anti-aliasing {mode} at frame {}", self.frame_count);
                 self.settings.antialiasing = mode;
             }

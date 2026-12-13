@@ -1,6 +1,6 @@
 # Apple Silicon graphics handoff
 
-Updated 2026-12-03. Start here when resuming the graphics work in a new
+Updated 2026-12-13. Start here when resuming the graphics work in a new
 session. Use `git worktree list` to locate the checkouts and verify their heads.
 The commits below identify the tested work even if the branches advance.
 
@@ -8,37 +8,25 @@ The commits below identify the tested work even if the branches advance.
 
 | Track | Current evidence | Next action |
 | --- | --- | --- |
-| GFX-001, temporal MetalFX | Experimental branch `feat/gfx-001-metalfx`, portrait fix `b09b287bb`. In the human's busy scenes FSR and MetalFX had similar performance. Native resolution was slower with several AA methods. Quality affected FPS in full screen, while the difference was hard to see in a window. | Human retest of the corrected portrait in the same scene. Investigate retaining the live scaler across portrait previews. Record drawable size, actual internal resolution, refresh, present mode and cap for a matched windowed/full-screen comparison. |
+| GFX-001, temporal MetalFX | Integrated on personal `develop` through `feac3f050`. Feature branch retained. [Measurements](tasks/GFX-001/SCALER-REUSE-2026-12-13.md) | Human retest in a busy scene, then compare windowed and fullscreen resolution, timings, refresh, cap and present mode. [Upstream assessment](tasks/GFX-001/UPSTREAM.md). |
 | [GFX-002, frame interpolation](tasks/GFX-002/README.md) | Design only. Rendered and presented FPS are separate. | Resume only as a separate presentation task. It is independent of neural lighting. |
 | [GFX-003, lighting denoising](tasks/GFX-003/README.md) | Two SSIL candidates exceeded the baseline filter's error. Study branch `codex/gfx-003-upstream-validation`. | Resume only with a different hypothesis and a named signal to denoise. |
 | [GFX-004, neural appearance](tasks/GFX-004/README.md) | InstructPix2Pix still experiment closed with a negative result. Interactive rendering remains open as a product objective. The [follow-up](tasks/GFX-004/NEURAL-LIGHTING-2026-12-03.md) defines the next experiment. | Capture paired synthetic lighting buffers and references first. Train a small bounded indirect-diffuse residual, then measure the held-out moving scenes on M3 Max. Proposed acceptance budget is 2 ms p95 incremental GPU time at 1080p or a measured net saving from replacing a pass. No trained checkpoint or viewer toggle exists yet. |
 
 ### GFX-001 evidence and build
 
-Read the detailed reproduction from the feature branch:
+The fork keeps AA 8 for MetalFX and AA 7 for FSR. In
+`AURORA_DEMO_AA_SWITCH`, 8 and 9 retain their frame-generation meanings,
+so use 10 for MetalFX. Keep this distinction when replaying old recipes.
+The earlier portrait test app predates reuse. Build from the merged
+develop checkout for testing. Installed apps are unchanged by this merge.
 
-```sh
-git show b09b287bb:fork-docs/epics/apple-silicon-graphics/tasks/GFX-001/OUTFIT-STUDIO-2026-12-03.md
-```
-
-In the offline studio at 1920 × 1080 and a 60 FPS cap, each 256 × 256
-preview recreated MetalFX once for the capture and again for the main view.
-Waiting 250 ms for camera settling lowered preview rebuilds from 36 to 5
-and raised median FPS from 48.0 to 59.9 during the camera segment. The
-thumbnail refreshed after stopping. At rest the median per-second peak was
-about 212 ms with MetalFX. The standalone cutout viewfinder also reached
-the cap in its separate demo. The change addresses frequent hitches during
-movement. The scaler rebuild cost and live-grid confirmation are open.
-The branch passed 12,674 tests with zero failures and 64 ignored.
-
-The standard app in /Applications was built from `be16d64f4` and the
-separate installed MetalFX app from `1de8986f7`. The corrected dev bundle is
-`.scratch/Aurora Viewer MetalFX Portrait Test.app` in the GFX-001 worktree.
-It was built and signed before commit, so its version label still names the
-experimental base. If the ignored bundle is missing, rebuild from
-`b09b287bb` in its task worktree and package it with
-`scripts/package-macos.ps1`. Compare FSR and MetalFX in the same binary.
-Only the human connects to a grid. Both regular apps share Preferences.
+The [first correction](tasks/GFX-001/OUTFIT-STUDIO-2026-12-03.md)
+delays a preview until 250 ms after camera motion. The second keeps
+the window and thumbnail scalers and renews scene bindings. The worst
+stationary frame in the paired demo fell from 160.70 to 16.75 ms.
+The first thumbnail still reached 70.28 ms. Only the human connects
+to a grid. Shared Preferences persist across regular launches.
 
 ### GFX-004 evidence
 
@@ -59,7 +47,7 @@ logs and traces in the task's ignored scratch area.
 
 | Agent | Ownership | Deliverable |
 | --- | --- | --- |
-| MetalFX renderer engineer | GFX-001 scaler lifetime, command ordering and memory accounting. Sole writer to the affected MetalFX renderer files. | Minimal patch and offline before/after showing the remaining at-rest spikes and whether the scaler is reused safely. |
+| MetalFX renderer engineer | GFX-001 scaler lifetime, command ordering and memory accounting. Sole writer to the affected MetalFX renderer files. | Investigate first-preview cost if human testing warrants it. Recheck upstream before adapting the scheduler. |
 | Graphics performance QA | Read-only review of renderer code. Owns reproducible paired runs and evidence, including windowed/full-screen resolution and timing checks. | Frame-time median, p95 and worst frames, effective sizes and cap, plus short reproduction steps and a human retest checklist. |
 | Neural lighting prototype engineer | GFX-004 isolated pipeline and synthetic training fixtures. Coordinate any renderer capture changes with the lead before editing shared files. | Paired dataset and held-out split, provenance, model size, GPU and memory budget, and fidelity comparisons to a non-learned baseline. |
 

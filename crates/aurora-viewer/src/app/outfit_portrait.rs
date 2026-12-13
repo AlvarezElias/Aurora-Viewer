@@ -41,12 +41,15 @@ pub(super) enum Kind {
     Viewfinder,
 }
 
-/// The window's preview is drawn again this often while the camera moves,
-/// and this often once it holds still (the avatar's idle motion, an outfit
-/// arriving). Each preview costs the render thread a photo (about 10 ms
-/// in the demo on the release build), hence the slower pace at rest.
-const PREVIEW_MOVING: Duration = Duration::from_millis(250);
+/// A preview switches the renderer to the photo's targets and back. Wait
+/// for the camera to settle before paying that cost during an orbit.
+const PREVIEW_SETTLE: Duration = Duration::from_millis(250);
+/// Refresh idle animation and outfits that are still arriving.
 const PREVIEW_STILL: Duration = Duration::from_millis(1000);
+fn preview_due(now: Instant, preview_at: Option<Instant>, moved_at: Instant) -> bool {
+    now.duration_since(moved_at) >= PREVIEW_SETTLE && preview_at.is_none_or(|at| moved_at > at || now.duration_since(at) >= PREVIEW_STILL)
+}
+
 /// How long the camera follows the joints after a change (the pose
 /// settling in), then it holds still.
 const REFRAME: Duration = Duration::from_millis(1200);
@@ -84,8 +87,8 @@ pub(super) struct Session {
     /// The local pose, for the arms' angle it was made with.
     pose: Option<(f32, Arc<crate::ik_edit::poser::SubjectPose>)>,
     preview_at: Option<Instant>,
-    /// The camera (position, target) the last preview was drawn from.
-    preview_view: Option<(Vec3, Vec3)>,
+    /// Last significant camera (position, target) and time it moved.
+    preview_view: Option<(Vec3, Vec3, Instant)>,
     preview: Option<egui::TextureHandle>,
     shot_wanted: bool,
     shooting: bool,
@@ -358,15 +361,21 @@ impl App {
             self.photo_job(Purpose::Portrait { preview: false }, renderer);
             return;
         }
-        let view = (self.camera.position, self.camera.target);
-        let moving = s.reframe.is_some_and(|until| Instant::now() < until)
+        if s.kind != Kind::Studio || s.shot.is_some() || s.shooting {
+            return;
+        }
+        let now = Instant::now();
+        let eye = self.camera.position;
+        let target = self.camera.target;
+        if s.reframe.is_some_and(|until| now < until)
             || s.preview_view
-                .is_none_or(|(at, to)| at.distance(view.0) > 1e-3 || to.distance(view.1) > 1e-3);
-        let every = if moving { PREVIEW_MOVING } else { PREVIEW_STILL };
-        let due = s.preview_at.is_none_or(|t| t.elapsed() >= every);
-        if s.kind == Kind::Studio && s.shot.is_none() && !s.shooting && due {
-            s.preview_at = Some(Instant::now());
-            s.preview_view = Some(view);
+                .is_none_or(|(at, to, _)| at.distance(eye) > 1e-3 || to.distance(target) > 1e-3)
+        {
+            s.preview_view = Some((eye, target, now));
+        }
+        let moved_at = s.preview_view.map_or(now, |(_, _, moved_at)| moved_at);
+        if preview_due(now, s.preview_at, moved_at) {
+            s.preview_at = Some(now);
             self.photo_job(Purpose::Portrait { preview: true }, renderer);
         }
     }
@@ -754,5 +763,23 @@ impl App {
             900 if mode == "portrait-shot" => self.outfit_portrait_shoot(),
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod preview_tests {
+    use super::*;
+
+    #[test]
+    fn preview_waits_for_the_camera_then_refreshes_at_rest() {
+        let start = Instant::now();
+        let moved = start + Duration::from_millis(200);
+        assert!(!preview_due(moved, None, moved));
+        assert!(!preview_due(moved + PREVIEW_SETTLE / 2, Some(start), moved));
+
+        let settled = moved + PREVIEW_SETTLE;
+        assert!(preview_due(settled, Some(start), moved));
+        assert!(!preview_due(settled + PREVIEW_STILL / 2, Some(settled), moved));
+        assert!(preview_due(settled + PREVIEW_STILL, Some(settled), moved));
     }
 }

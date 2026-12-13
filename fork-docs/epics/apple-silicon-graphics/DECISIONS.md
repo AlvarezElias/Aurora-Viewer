@@ -9,6 +9,9 @@
 | 2026-11-22 | Preserve native MetalFX and experimental generative research as separate tracks | Research; no runtime implementation or local measurements |
 | 2026-11-23 | Store an English epic and GFX task folders in the personal fork, on a branch from `develop`, then integrate the documentation into `develop` | Explicit documentation/integration request; no upstream PR |
 | 2026-11-23 | Prepare GFX-001 as the first implementation handoff | Planning sequence; all renderer tasks remain not started |
+| 2026-11-23 | Start GFX-001 in its own branch from personal `develop` | Explicit human request; native-only probe first, wgpu integration and acceptance still pending |
+| 2026-11-26 | Permit local Mac development and disable fork Nightly beta publication | Explicit human request; pinned Rust/build gate retained, CI complementary |
+| 2026-11-26 | Apply the proposed terrain shader control-flow repair from upstream #4945 locally | Same-binary M3 Max comparison restores rendering; MetalFX integration and human session acceptance remain separate gates |
 
 The original conversation placed particular value on generative changes to
 lighting, skin and materials. Starting with GFX-001 provides a bounded native
@@ -69,3 +72,27 @@ and in its task folder, keeping the history visible.
   because `pwsh` is not installed; no Rust compilation, GPU test or CI result
   is claimed for this documentation-only change. No upstream synchronization
   is part of this task; `origin/develop` was fetched before branching.
+- **2026-11-23 GFX-001 start:** [native support and encoding](tasks/GFX-001/EXPERIMENT.md)
+  pass on the M3 Max, including a corrected private-texture allocation under
+  Metal API validation. No Aurora rendering mode, model, dependency, CI or
+  shared setting changes. The interoperability and equal-workload comparison
+  gates remain open; other graphics tasks have not started.
+
+- **2026-11-27 GFX-001 continuation:** [wgpu round trip](tasks/GFX-001/INTEROP-2026-11-27.md)
+  passes eight synthetic frames on the M3 Max under Metal API validation.
+  Use separate ordered wgpu/raw/wgpu buffers: the pinned encoder API forbids
+  mixing. Viewer integration, equivalent FSR comparisons and human acceptance
+  remain pending; no production mode or dependency was added.
+
+- **2026-11-27 viewer slice:** [native renderer implementation](tasks/GFX-001/RENDERER-2026-11-27.md)
+  and Preferences controls are present on the task branch. Existing AA defaults
+  and invalid-profile fallback are preserved. Full local checks pass; fresh
+  fourteen-case replay after a jitter-sign correction passes. The human resolved
+  the existing Keychain startup request. Do not mark GFX-001
+  complete or start GFX-002 from a prototype/check result alone.
+
+- **2026-11-27 measurement gate:** [four valid capped comparisons](tasks/GFX-001/MEASUREMENTS-2026-11-27.md) record GPU/memory cost without an overall speedup. Reject the uncapped native sample: it contains no complete rendered frames, so frontend loop counts are not FPS. Keep the option experimental and GFX-002 unstarted until the wider visual, skipped-frame and human-acceptance gates are met.
+
+- **2026-11-27 human comparison:** The human reported no visible improvement
+  and requested the quality control directly below antialiasing. Keep GFX-001
+  experimental and proceed with the independent GFX-003 task in a new session.

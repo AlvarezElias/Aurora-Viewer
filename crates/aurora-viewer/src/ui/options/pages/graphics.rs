@@ -362,11 +362,11 @@ fn dlss_choosable(cx: &Cx) -> bool {
 /// settings folder, then reads FSR rather than a value it does not know.
 fn anti_aliasing(cx: &mut Cx) {
     use aurora_i18n::tr;
-    const DLSS: u8 = 8;
+    const DLSS: u8 = 9;
     let label = tr!("ui-options-anti-aliasing");
     let hint = tr!("ui-options-msaa-sharp-but-costly-fxaa-lightweight-smaa-lightweight-and");
     let none = tr!("common-none");
-    let base: [(u8, &str); 8] = [
+    let mut base = vec![
         (0, none),
         (1, "FXAA"),
         (2, "MSAA 2×"),
@@ -376,6 +376,9 @@ fn anti_aliasing(cx: &mut Cx) {
         (6, "SMAA"),
         (7, "FSR 3.1"),
     ];
+    if cfg!(target_os = "macos") || cx.s.antialiasing == 8 {
+        base.push((8, tr!("ui-options-metalfx")));
+    }
     let Some(blocked) = dlss_blocked(cx) else {
         // (a build without DLSS: an anti-aliasing chosen here ends the
         // DLSS a DLSS build saved as FSR with `dlss` on, which that build
@@ -1281,6 +1284,39 @@ fn image(cx: &mut Cx) {
     use aurora_i18n::tr;
     cx.group(tr!("ui-options-anti-aliasing"), |cx| {
         anti_aliasing(cx);
+        let native = cx.s.antialiasing == 8;
+        let dlss = cx.s.antialiasing == 7 && aurora_render::dlss_wanted(cx.s.dlss) && dlss_choosable(cx);
+        cx.greyed(!matches!(cx.s.antialiasing, 7 | 8));
+        cx.wide().combo(
+            if native {
+                tr!("ui-options-reconstruction-mode")
+            } else if dlss {
+                tr!("ui-options-dlss-quality")
+            } else {
+                tr!("ui-options-fsr-quality")
+            },
+            if dlss {
+                tr!("ui-options-dlss-quality-help")
+            } else {
+                tr!("ui-options-fsr-quality-help")
+            },
+            &field!(fsr_quality),
+            &[
+                (
+                    0,
+                    if dlss {
+                        tr!("ui-options-dlss-dlaa")
+                    } else {
+                        tr!("ui-options-fsr-native-aa")
+                    },
+                ),
+                (1, tr!("ui-options-fsr-quality-mode")),
+                (2, tr!("ui-options-fsr-balanced")),
+                (3, tr!("ui-options-fsr-performance")),
+                (4, tr!("ui-options-fsr-ultra-performance")),
+            ],
+        );
+        cx.greyed(false);
         cx.toggle(
             tr!("ui-options-specular-aa"),
             tr!("ui-options-specular-aa-help"),
@@ -1313,41 +1349,26 @@ fn image(cx: &mut Cx) {
     // CAS below asks whether DLSS really draws)
     let dlss = cx.s.antialiasing == 7 && aurora_render::dlss_wanted(cx.s.dlss) && dlss_choosable(cx);
     let dlss_draws = dlss && matches!(dlss_blocked(cx), Some(None));
-    let title = if dlss { tr!("ui-options-dlss") } else { tr!("ui-options-fsr") };
+    let native = cx.s.antialiasing == 8;
+    let title = if native {
+        tr!("ui-options-metalfx")
+    } else if dlss {
+        tr!("ui-options-dlss")
+    } else {
+        tr!("ui-options-fsr")
+    };
     cx.group(title, |cx| {
-        cx.note(if dlss {
+        cx.note(if native {
+            tr!("ui-options-metalfx-note")
+        } else if dlss {
             tr!("ui-options-dlss-note")
         } else {
             tr!("ui-options-fsr-note")
         });
+        if native {
+            cx.note(tr!("ui-options-metalfx-sharpness-note"));
+        }
         cx.greyed(cx.s.antialiasing != 7);
-        cx.combo(
-            if dlss {
-                tr!("ui-options-dlss-quality")
-            } else {
-                tr!("ui-options-fsr-quality")
-            },
-            if dlss {
-                tr!("ui-options-dlss-quality-help")
-            } else {
-                tr!("ui-options-fsr-quality-help")
-            },
-            &field!(fsr_quality),
-            &[
-                (
-                    0,
-                    if dlss {
-                        tr!("ui-options-dlss-dlaa")
-                    } else {
-                        tr!("ui-options-fsr-native-aa")
-                    },
-                ),
-                (1, tr!("ui-options-fsr-quality-mode")),
-                (2, tr!("ui-options-fsr-balanced")),
-                (3, tr!("ui-options-fsr-performance")),
-                (4, tr!("ui-options-fsr-ultra-performance")),
-            ],
-        );
         // DLSS's model (NVIDIA's render presets, dlss.rs)
         cx.conditional(dlss, |cx| {
             cx.combo(
@@ -1574,7 +1595,7 @@ fn image(cx: &mut Cx) {
         });
         // FSR's sharpening, hidden under DLSS, which the CAS below
         // sharpens instead
-        cx.conditional(!dlss, |cx| {
+        cx.conditional(!dlss && !native, |cx| {
             cx.slider(
                 tr!("ui-options-fsr-sharpness"),
                 tr!("ui-options-fsr-sharpness-help"),

@@ -2330,6 +2330,10 @@ lighting branches, and the macOS workflow (`.github/workflows/macos.yml`)
 draws a demo frame on an Apple GPU in the merge queue so that a shader
 change cannot break it unseen.
 
+The terrain fragment paths in `env.wgsl` keep lighting in the branch that
+retains a fragment, with `discard` in its sibling. This avoids an M3-and-later
+Metal compiler abort while preserving terrain alpha and reflection clipping.
+
 The build mesh inspector (`build/ui/mesh.rs`) reads the actual cached LOD
 geometry through `scene/mesh_inspection.rs`. It retains only the inspected
 mesh's four asynchronous geometry requests and a transient per-object LOD
@@ -2385,6 +2389,7 @@ aurora-viewer/                  git repository (GitHub: Aurora-Viewer/Aurora-Vie
 ├─ scripts/                     tools for agents and humans (PowerShell)
 │  ├─ gfx-004/                  personal-fork offline generative still harness: task-owned demo captures, pinned external MLX-DLSS adapter, timing/memory and image controls; builds/models/results stay in ignored .scratch/, no live renderer bridge
 │  ├─ fork-tracker.py           personal-fork local-state inspection, Markdown validation and offline HTML generation (Python standard library); test-fork-tracker.py checks evidence gates and safe exports
+│  ├─ metalfx-probe.swift       personal GFX-001 native support/encoding experiment, separate from the viewer; private tracked textures, reverse-Z, explicit exposure and a bounded diagnostic readback; does not yet test wgpu interoperability
 │  ├─ automation-window-border.ps1 dashed yellow outline of the automated-test windows (Windows)
 │  ├─ ffmpeg-pack.sh            the Director's ffmpeg pack (bash): its pinned sources, build per system, check, archive and corresponding source; run by `.github/workflows/ffmpeg-pack.yml`
 │  ├─ review-claim.ps1          review claims: a maintainer claims someone else's PR before reviewing it and releases it once the review hands it on, re-reviews held for their previous reviewer (rules in `tools/review-claim.ps1`, tested by `test-review-claim.ps1`)
@@ -2529,6 +2534,16 @@ desktop pitch/roll. Only headset yaw is recentered: entry pitch/roll remain
 gravity-aligned so a headset resting tilted cannot introduce a persistent horizon
 offset when worn. Late runtime attachment and production disconnect recovery
 remain in progress.
+
+The personal GFX-001 `aurora-render/examples/metalfx_interop.rs` and its WGSL
+shader are an opt-in macOS-only GPU round-trip experiment: wgpu-produced
+textures, native MetalFX, then a wgpu compute consumer. The macOS viewer also
+links MetalFX for the optional AA 8 path. The pinned wgpu forbids mixed raw/wgpu APIs in one encoder;
+three ordered buffers on its original queue establish external usage
+transitions and keep output initialized before native writes. Eight synthetic
+frames cover two recreated sizes and first-use/cut resets; diagnostic
+readback and bounded waits are confined to the example. It is not a viewer
+reconstruction path or a performance comparison.
 
 ## `aurora-viewer` in detail
 
@@ -5615,3 +5630,20 @@ than disappearing; cards have a dynamically sized instance buffer.
 `build/linking.rs` follows LLSelectMgr::enableLinkObjects / linkObjects: full selection properties and effective rights are checked before sending, with permanent-object, region, owner, RLVa and animated-mesh limits shared by both layouts and the object menu. Scene mesh-header estimates are refreshed before editor input. `aurora-net::build::link_batches` retains the root in every 254-object packet; confirmation accounts for later batches preceding earlier children. OpenRegionInfo supplies the region link limit; SimulatorFeatures supplies the animated-object triangle budget.
 
 `imports/attachments.rs` keeps private texture/material preview bindings on inventory attachment identities across re-rez; child geometry and transforms disambiguate parts independently of arrival order. The saved library order drives the texture picker's newest-first sort.
+
+## Native MetalFX reconstruction (personal fork)
+
+`aurora-render/src/metalfx.rs` and `shaders/metalfx.wgsl` prepare private
+HDR color, previous-minus-current motion, reverse-Z depth, fixed exposure
+and a conservative reactive mask for the native temporal scaler. AA mode 8
+uses the existing quality ratios, with FSR fallback when initialization is
+refused. The renderer submits prepare/native buffers between scene and post
+buffers on its original queue. Completion leases preserve native history
+through asynchronous GPU work and target replacement; no synchronous GPU
+wait or CPU pixel readback runs in the production path. A resolve preserves
+Aurora's current alpha (glow/cutout) and display-resolution depth before
+postprocessing. HUDs and interface are composed afterward. For a standalone
+256 × 256 thumbnail without UI or HUDs, the backend retains one spare MetalFX
+context. Window and thumbnail exchange places with fresh scene bindings and
+reset history. Other photo sizes release the spare. Local results are in the
+GFX-001 record. Human acceptance remains pending.

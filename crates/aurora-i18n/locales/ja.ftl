@@ -16954,3 +16954,9 @@ ao-cycle-off = オフ
 ao-switches-every = { $time }ごとに切り替え
 ao-tile-swimming = 水泳
 ao-tile-water-walk = 水上歩行
+
+# Native temporal reconstruction (macOS)
+ui-options-metalfx = MetalFX 時間的再構成
+ui-options-metalfx-note = macOS のネイティブ時間的再構成です。初期化できない場合は FSR 3.1 を使用します。モードでワールドの解像度を設定し、HUD とインターフェイスはウィンドウの解像度を維持します。
+ui-options-reconstruction-mode = 再構成モード
+ui-options-metalfx-sharpness-note = MetalFX のシャープネスは「色とシャープネス」で調整してください。
