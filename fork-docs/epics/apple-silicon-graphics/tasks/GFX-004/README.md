@@ -6,9 +6,9 @@ stage: "integrated"
 interest: "Primary"
 researched: "2026-11-22"
 updated: "2026-12-13"
-summary: "Optional studio lighting, glossy reflections, texture detail and indirect-light filtering on macOS."
+summary: "Optional studio lighting with avatar shadows, glossy reflections, texture detail and indirect-light filtering on macOS."
 next_step: "Compare skin, eyes, facial hair, garments and accessories in motion while preserving the same avatar."
-evidence: "AVATAR-2026-12-13.md"
+evidence: "VOLUME-2026-12-13.md"
 ---
 
 # GFX-004: Generative image enhancement
@@ -29,6 +29,8 @@ the live options, identity constraints and the separate performance report.
 The integrated milestone covers the original studio and indirect-light
 options through `aead6dae1`. The material extension at `bcd884b27` and
 [Metal fix](../../METAL-FOLD-2026-12-13.md) are local branch work.
+[Avatar lighting](VOLUME-2026-12-13.md) adds a learned estimate of light
+visibility and reduces sharpening on the same branch. Human review is pending.
 
 The remaining sections record the separate whole-image experiment.
 

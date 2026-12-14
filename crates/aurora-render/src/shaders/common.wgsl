@@ -613,7 +613,8 @@ const PALETTE_STRIDE: u32 = 277u;
 // texels solid to the eye, without those that are in that depth while
 // their opacity still rises (blend_screen_share), which would find
 // themselves here. Bound where the blended faces are drawn
-// (`on_occlusion_surface`); a dummy elsewhere.
+// (`on_occlusion_surface`). Studio opaque shading uses this slot for the
+// completed AO prepass. Other passes bind a dummy.
 @group(0) @binding(29) var solid_depth: texture_depth_2d;
 @group(0) @binding(20) var water_interface: texture_depth_2d;
 @group(0) @binding(21) var water_air_color: texture_2d<f32>;
@@ -3109,6 +3110,11 @@ fn studio_specular(ray: vec3<f32>, rough: f32, frag: vec2<f32>) -> vec3<f32> {
         + rim * vec3<f32>(0.95, 1.45, 2.0)) * gain * (1.0 - smoothstep(0.48, 0.92, rough));
 }
 
+// Per fragment, set by shade_material for worn surfaces only. The first
+// component shapes the virtual panel, the second attenuates diffuse sky.
+// Leave local lamps, direct sunlight, metal reflections and emission alone.
+var<private> studio_shape: vec2<f32> = vec2<f32>(1.0);
+
 fn diffuse_fill(normal: vec3<f32>, frag: vec2<f32>) -> vec3<f32> {
     let bounce = screen_indirect(frag);
     let gain = studio_gain(frag);
@@ -3117,7 +3123,7 @@ fn diffuse_fill(normal: vec3<f32>, frag: vec2<f32>) -> vec3<f32> {
     let up = frame.cam_up.xyz;
     let n = vec3<f32>(dot(normal, right), dot(normal, up), dot(normal, cross(right, up)));
     let ao = clamp(screen_ao(frag), 0.0, 1.0);
-    return bounce + studio_irradiance(n) * (0.34 * gain * ao);
+    return bounce + studio_irradiance(n) * (0.34 * gain * ao * studio_shape.x);
 }
 
 // `screen_sky` and `screen_open` in a reflection pass, which has no screen
@@ -3436,7 +3442,7 @@ fn shade_pbr(base: vec3<f32>, metallic: f32, roughness_in: f32, env_roughness_in
     if (env_of_sky) {
         occl *= sky;
     }
-    col += diffuse_color * amb * ao * mat_ao * sky;
+    col += diffuse_color * amb * ao * mat_ao * sky * studio_shape.y;
     col += diffuse_color * diffuse_fill(n, frag) * mat_ao;
     if (legacy) {
         return col;
@@ -4175,7 +4181,7 @@ fn ll_classic_sun_ambient(base: vec3<f32>, n: vec3<f32>, shadow: f32, frag: vec2
     let nl_sun = max(dot(n, frame.sun_dir.xyz), 0.0);
     if (ll_classic_mode()) {
         let sunlit = a.sunlit * 1.35 * sun_glass;
-        let irr = ll_ssao(a.amblit * ll_ambient_lighting(n), frag);
+        let irr = ll_ssao(a.amblit * ll_ambient_lighting(n), frag) * sqrt(studio_shape.y);
         let sun_contrib = vec3<f32>(classic_shadowed(pow(nl_sun, 1.2), shadow));
         // GTAO's indirect light (Aurora's own: the Legacy Viewer has none)
         return (srgb_to_linear(irr * 0.9 + ll_linear_to_srgb(sun_contrib) * sunlit * 0.7) + diffuse_fill(n, frag)) * base;
@@ -4183,7 +4189,7 @@ fn ll_classic_sun_ambient(base: vec3<f32>, n: vec3<f32>, shadow: f32, frag: vec2
     // linear mode: grey sky ambient, linear sunlight, plain lambert
     let amb_lin = srgb_to_linear(a.amblit * ll_ambient_lighting(n));
     let amb_grey = vec3<f32>(dot(amb_lin, vec3<f32>(0.2126, 0.7152, 0.0722)));
-    let irr = ll_ssao(select(amb_grey, amb_lin, colored_sky_ambient()), frag);
+    let irr = ll_ssao(select(amb_grey, amb_lin, colored_sky_ambient()), frag) * studio_shape.y;
     return (irr + classic_shadowed(nl_sun, shadow) * srgb_to_linear(a.sunlit) * sun_glass + diffuse_fill(n, frag)) * base;
 }
 
@@ -4236,7 +4242,7 @@ fn ll_classic_pbr(base: vec3<f32>, metallic: f32, roughness_in: f32, env_roughne
     let diffuse_color = ll_pbr_diffuse_color(base, metallic);
     let nv = max(dot(n, v), 1e-4);
     let sunlit = a.sunlit * 1.35;
-    let irr = srgb_to_linear(ll_ssao(a.amblit * ll_ambient_lighting(n), frag) * 0.9);
+    let irr = srgb_to_linear(ll_ssao(a.amblit * ll_ambient_lighting(n), frag) * 0.9) * studio_shape.y;
     let l = normalize(frame.sun_dir.xyz);
     let nl = max(dot(n, l), 0.0);
     var final_sun = vec3<f32>(0.0);

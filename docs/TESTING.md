@@ -557,6 +557,10 @@ direct lighting. Exposure and reflections can respond to the lit scene.
 With `AURORA_DEMO_PBR_METAL=1`, check the softbox highlights on the
 three spheres and the masked cube. With `AURORA_DEMO_CLASSIC=1`, inspect
 the baked face and clothing at close range and during camera motion.
+Add `AURORA_DEMO_APPEARANCE=portrait-face` and compare the same camera
+in modes 0, 1 and 2. With ambient occlusion enabled, look for local shadows
+under the nose and jaw, and check the hairline for halos. With AO off,
+check the directional light alone. Tiled photos also omit local depth taps.
 The studio control includes texture detail and needs no ray tracing.
 
 `AURORA_DEMO_GFX004`: only with both demo mode and `AURORA_CAPTURE`, resets the

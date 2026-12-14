@@ -2129,6 +2129,115 @@ fn eval_material(in: VsOut, front: bool) -> Material {
     return avatar_snow_on(avatar_wet_on(eval_material_base(in, front), in), in, front, d);
 }
 
+// Visibility of an upper-left softbox. Synthetic cosine integral fitted
+// by scripts/gfx-004/volume.py, conditioned on the four local horizons.
+fn studio_key(n: vec3<f32>, h: vec4<f32>) -> f32 {
+    let v0 = max(vec4<f32>(0.0),
+        n.x * vec4<f32>(-0.13342324, 0.25549141, 0.31021655, 0.07748113) +
+        n.y * vec4<f32>(0.48872593, 0.15138270, -0.12886144, 0.01928098) +
+        n.z * vec4<f32>(0.79774469, -0.27546030, -0.46065590, -0.27554074) +
+        h.x * vec4<f32>(-0.06875093, -0.11321981, 0.74167985, -0.00285893) +
+        h.y * vec4<f32>(-0.76119834, -0.19771594, 0.23997816, -0.40607232) +
+        h.z * vec4<f32>(-0.08387937, -0.03023982, -0.02126651, 0.10488230) +
+        h.w * vec4<f32>(-0.00424246, -0.21687356, -0.00002485, -0.43714285) +
+        vec4<f32>(-0.25209719, -0.40399587, -0.08854763, -0.33009836));
+    let v1 = max(vec4<f32>(0.0),
+        n.x * vec4<f32>(0.39720017, -0.20795351, -0.11379907, -0.45659390) +
+        n.y * vec4<f32>(-0.13952483, 0.53222907, 0.56280714, 0.38310885) +
+        n.z * vec4<f32>(0.34669363, 0.98092443, 0.96494704, 0.84044439) +
+        h.x * vec4<f32>(0.57647979, -0.05667785, -0.06573421, -0.64563376) +
+        h.y * vec4<f32>(0.20592484, -0.49225289, -0.69111222, -0.35720050) +
+        h.z * vec4<f32>(0.02964719, -0.05770664, -0.03359439, 0.02099856) +
+        h.w * vec4<f32>(0.30323574, -0.00847303, 0.00735666, 0.00818918) +
+        vec4<f32>(0.36767888, -0.36482838, 0.12329526, 0.16424654));
+    let v2 = max(vec4<f32>(0.0),
+        n.x * vec4<f32>(-0.21839873, -0.08453134, -0.14368792, -0.03645346) +
+        n.y * vec4<f32>(0.25659731, 0.19480750, 0.06576473, -0.23415853) +
+        n.z * vec4<f32>(-0.09399825, -0.30479646, 0.24349843, 0.41252878) +
+        h.x * vec4<f32>(-0.32314196, -0.02549178, 0.05463856, 0.03415964) +
+        h.y * vec4<f32>(-0.50592345, -0.20911270, 0.20414057, -0.53029537) +
+        h.z * vec4<f32>(-0.14118472, -0.10951231, 0.22724248, -0.15069285) +
+        h.w * vec4<f32>(-0.28815338, -0.29238546, 0.13897449, 0.02723112) +
+        vec4<f32>(-0.40800816, -0.34019324, 0.00191395, 0.29668441));
+    let v3 = max(vec4<f32>(0.0),
+        n.x * vec4<f32>(-0.29502273, -0.06412739, -0.18765426, -0.19465636) +
+        n.y * vec4<f32>(-0.27839497, 0.02626539, 0.30613813, 0.01811631) +
+        n.z * vec4<f32>(-0.06592712, 0.01529268, 0.57689178, -0.02099199) +
+        h.x * vec4<f32>(-0.40605700, -0.57731491, -0.44647282, -0.11487692) +
+        h.y * vec4<f32>(-0.20022112, 0.14537145, -0.69694948, 0.19445464) +
+        h.z * vec4<f32>(0.09537005, 0.15774028, -0.03016761, -0.13040598) +
+        h.w * vec4<f32>(-0.18620276, 0.11416621, 0.00557983, -0.44502267) +
+        vec4<f32>(0.10421014, 0.49036229, 0.13400480, -0.44515139));
+    return clamp(0.12444035
+        + dot(v0, vec4<f32>(-0.57274532, -0.03385185, -0.29747087, 0.03766548))
+        + dot(v1, vec4<f32>(0.13382031, 0.68104571, 0.41528714, 0.62214965))
+        + dot(v2, vec4<f32>(0.00285914, 0.04217413, -0.08094550, -0.14550686))
+        + dot(v3, vec4<f32>(0.01747740, -0.23203528, -0.50056040, 0.08104195))
+        , 0.0, 1.0);
+}
+
+// Sine of elevation above the tangent plane. A distant foreground object
+// or the background seen between fingers must not cast a contact shadow.
+fn studio_rise(offset: vec3<f32>, normal: vec3<f32>) -> f32 {
+    let dist = length(offset);
+    let lift = max(0.0, dot(normal, offset) - 0.00035);
+    return clamp(lift / max(dist, 0.0001), 0.0, 1.0) * (1.0 - smoothstep(0.045, 0.105, dist));
+}
+
+fn studio_horizon(uv: vec2<f32>, step_uv: vec2<f32>, pos: vec3<f32>, normal: vec3<f32>) -> f32 {
+    var elevation = 0.0;
+    let size = vec2<i32>(textureDimensions(solid_depth));
+    for (var i = 0; i < 3; i++) {
+        let tap = uv + step_uv * vec3<f32>(2.0, 6.0, 15.0)[i];
+        if (any(tap <= vec2<f32>(0.0)) || any(tap >= vec2<f32>(1.0))) { continue; }
+        let d = textureLoad(solid_depth, vec2<i32>(tap * vec2<f32>(size)), 0);
+        if (d <= 0.0) { continue; }
+        let ndc = vec2<f32>(tap.x*2.0-1.0, 1.0-tap.y*2.0);
+        let p = frame.inv_view_proj_rot * vec4<f32>(ndc, d, 1.0);
+        if (p.w > 0.0) {
+            elevation = max(elevation, studio_rise(p.xyz / p.w - pos, normal));
+        }
+    }
+    return elevation;
+}
+
+fn studio_response(key: f32, gain: f32) -> vec2<f32> {
+    // A bright facet can take the key. Remove fill in sheltered creases
+    // instead of lifting every surface. Ambient stays bounded at 150%.
+    let facing = smoothstep(0.08, 0.92, key);
+    return vec2<f32>(0.065 + 1.45 * facing * facing,
+                     1.0 - min(gain, 1.25) * 0.52 * (1.0 - facing));
+}
+
+fn studio_avatar(in: VsOut, m: Material, flags: u32) -> vec2<f32> {
+    let gain = studio_gain(in.clip.xy);
+    if (gain == 0.0 || hud_pass || (flags & (FLAG_SKINNED | FLAG_ANCHORED)) == 0u ||
+        (flags & (FLAG_FULLBRIGHT | FLAG_PORTAL_EFFECT)) != 0u) {
+        return vec2<f32>(1.0);
+    }
+    let x = frame.cam_right.xyz;
+    let y = frame.cam_up.xyz;
+    // Geometry gives the broad shading. Keep normal map detail subtle here
+    // because the existing direct and specular lighting already resolves it.
+    let normal = mix(m.geo_n, m.n, 0.32);
+    let n = vec3<f32>(dot(normal, x), dot(normal, y), dot(normal, cross(x, y)));
+    var h = vec4<f32>(0.0);
+    let depth_ready = (flags & FLAG_ALPHA_BLEND) == 0u || (frame_light_mode_z() & BLEND_SCREEN_DEPTH) != 0u;
+    // Tiled photos cannot see a neighbour across the tile boundary.
+    if (depth_ready && frame_misc().x > 0.5 && frame_photo().z == 0.0 &&
+        all(textureDimensions(solid_depth) == vec2<u32>(frame.screen.xy))) {
+        let pos = in.world_pos - frame.camera_pos.xyz;
+        let uv = screen_uv(in.clip.xy);
+        let dx = vec2<f32>(frame.screen.z, 0.0);
+        let dy = vec2<f32>(0.0, frame.screen.w);
+        h = vec4<f32>(studio_horizon(uv, -dx, pos, m.geo_n),
+                      studio_horizon(uv, -dy, pos, m.geo_n),
+                      studio_horizon(uv, dx, pos, m.geo_n),
+                      studio_horizon(uv, dy, pos, m.geo_n));
+    }
+    return studio_response(studio_key(n, h), gain);
+}
+
 // Frozen luminance residual, trained on synthetic weave and edge samples.
 fn studio_detail(curve: f32, slope: f32, axis: f32) -> f32 {
     let h0 = max(vec4<f32>(0.0),
@@ -2158,7 +2267,7 @@ fn studio_reconstruct(base: vec4<f32>, l: vec4<f32>, r: vec4<f32>, t: vec4<f32>,
     let prediction = studio_detail(abs(delta)*10.0, slope, abs(lr-tb));
     let amount = min(clamp(prediction*0.1, 0.0, 0.055), 1.25 * abs(delta));
     let fade = 1.0 - smoothstep(0.18, 0.55, slope + abs(delta));
-    let change = sign(delta) * amount * fade * gain * select(0.7, 1.0, worn);
+    let change = sign(delta) * amount * fade * gain * select(0.7, 0.38, worn);
     return min(vec3<f32>(1.0), base.rgb * (1.0 + clamp(change / max(c, 0.04), -0.22, 0.22)));
 }
 
@@ -2813,6 +2922,7 @@ fn shade_material(in: VsOut, m: Material) -> Shaded {
     legacy_glare = 0.0;
     legacy_nan = false;
     surface_occlusion = m.occlusion;
+    studio_shape = studio_avatar(in, m, rec.flags.x);
     // A blended face opaque to the eye (fs_depth_occlusion, from an
     // opacity of 0.88) is in the occlusion's depth when BLEND_SCREEN_DEPTH,
     // and in the depth the contact shadows read. It takes the screen-space

@@ -19,7 +19,8 @@ fn shader_struct(shader: &str, name: &str) -> String {
 /// of the reflected rays' occlusions made.
 fn surroundings(common: &str) -> String {
     let mut source = String::from(
-        "struct Frame {
+        "var<private> studio_shape: vec2<f32> = vec2<f32>(1.0);
+struct Frame {
     cam_right: vec4<f32>,
     cam_up: vec4<f32>,
     sun_dir: vec4<f32>,
@@ -676,6 +677,41 @@ fn rule(v: vec4<f32>) -> f32 {
         return;
     };
     assert_eq!([r[0], r[3], r[4]], [0.5; 3]);
-    assert!(r[1] > r[5] && r[5] > 0.5 && r[1] <= 0.555);
+    assert!(r[5] > r[1] && r[1] > 0.5 && r[5] <= 0.555);
     assert!((0.445..0.5).contains(&r[2]));
+}
+
+#[test]
+fn studio_avatar_key_tracks_direction_and_nearby_occluders_gpu() {
+    let object = crate::object_wgsl().replace("\r\n", "\n");
+    let source = shader_function(&object, "studio_key", &[])
+        + &shader_function(&object, "studio_rise", &[])
+        + &shader_function(&object, "studio_response", &[])
+        + "
+fn rule(v: vec4<f32>) -> f32 {
+    let n = normalize(vec3<f32>(0.0, v.x, 1.0));
+    let h = studio_rise(vec3<f32>(0.001, 0.0, v.y), vec3<f32>(0.0, 0.0, 1.0));
+    // Cover the upper-left panel, leaving the lower and right horizons open.
+    let key = studio_key(n, vec4<f32>(h, h, 0.0, 0.0));
+    let response = studio_response(key, v.z);
+    return select(response.x, response.y, v.w > 0.0);
+}";
+    let cases = [
+        [0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.02, 1.0, 0.0],
+        [0.0, 0.2, 1.0, 0.0],
+        [0.0, -0.02, 1.0, 0.0],
+        [1.0, 0.0, 1.0, 0.0],
+        [-1.0, 0.0, 1.0, 0.0],
+        [0.0, 0.02, 1.5, 1.0],
+        [0.0, 0.02, 0.0, 1.0],
+    ];
+    let Some(r) = evaluate(&source, &cases) else {
+        return;
+    };
+    assert!(r[0] > r[1] + 0.4);
+    assert_eq!([r[2], r[3]], [r[0]; 2]);
+    assert!(r[4] > r[5] + 0.5);
+    assert!((0.34..0.85).contains(&r[6]));
+    assert_eq!(r[7], 1.0);
 }
