@@ -5,10 +5,10 @@ area: "Neural rendering"
 stage: "integrated"
 interest: "Primary"
 researched: "2026-11-22"
-updated: "2026-12-13"
-summary: "Optional studio lighting with avatar shadows, glossy reflections, texture detail and indirect-light filtering on macOS."
+updated: "2026-12-15"
+summary: "Optional studio lighting with avatar shadows, generated surface detail, glossy reflections and indirect-light filtering on macOS."
 next_step: "Compare skin, eyes, facial hair, garments and accessories in motion while preserving the same avatar."
-evidence: "VOLUME-2026-12-13.md"
+evidence: "RELIEF-2026-12-13.md"
 ---
 
 # GFX-004: Generative image enhancement
@@ -30,7 +30,9 @@ The integrated milestone covers the original studio and indirect-light
 options through `aead6dae1`. The material extension at `bcd884b27` and
 [Metal fix](../../METAL-FOLD-2026-12-13.md) are local branch work.
 [Avatar lighting](VOLUME-2026-12-13.md) adds a learned estimate of light
-visibility and reduces sharpening on the same branch. Human review is pending.
+visibility and reduces sharpening on the same branch.
+[Avatar surface detail](RELIEF-2026-12-13.md) adds learned relief and
+directional highlights to known bake channels. Human review is pending.
 
 The remaining sections record the separate whole-image experiment.
 

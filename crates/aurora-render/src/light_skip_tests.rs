@@ -715,3 +715,93 @@ fn rule(v: vec4<f32>) -> f32 {
     assert!((0.34..0.85).contains(&r[6]));
     assert_eq!(r[7], 1.0);
 }
+
+#[test]
+fn studio_patch_generates_relief_in_surface_coordinates_and_filters_small_cells_gpu() {
+    let object = crate::object_wgsl().replace("\r\n", "\n");
+    let source = shader_function(&object, "snow_hash", &[])
+        + &shader_function(&object, "studio_patch", &[])
+        + &shader_function(&object, "studio_relief", &[])
+        + "
+fn rule(v: vec4<f32>) -> f32 {
+    let woven = v.w > 0.0;
+    let uv = v.xy / select(142.0, 184.0, woven);
+    return length(studio_relief(uv, v.z, woven));
+}";
+    let cases = [
+        [0.5, 0.5, 0.0001, 1.0],
+        [0.5, 0.5, 0.0008, 1.0],
+        [0.5, 0.5, 0.002, 1.0],
+        [1.0, 1.5, 0.0001, 1.0],
+        [0.5, 0.5, 0.0001, 0.0],
+        [0.5, 0.5, 0.002, 0.0],
+        [0.5, 0.5, 0.0002, 0.0],
+        [0.5, 0.5, 0.0002, 1.0],
+    ];
+    let Some(r) = evaluate(&source, &cases) else {
+        return;
+    };
+    assert!(r[0] > 0.2 && r[0] > r[1] && r[1] > 0.0);
+    assert_eq!([r[2], r[3], r[5]], [0.0; 3]);
+    assert!(r[4] > 0.001 && r[4] != r[0]);
+    // Same UV, different camera scales within the resolved range.
+    assert_eq!([r[4], r[0]], [r[6], r[7]]);
+}
+
+#[test]
+fn studio_decoder_distinguishes_a_pit_from_a_yarn_crossing_gpu() {
+    let object = crate::object_wgsl().replace("\r\n", "\n");
+    let source = shader_function(&object, "studio_patch", &[])
+        + "
+fn rule(v: vec4<f32>) -> f32 {
+    return studio_patch(v).z;
+}";
+    let cases = [
+        [0.0, 0.0, 0.5, 0.0],
+        [0.0, 0.0, 0.5, 1.0],
+        [0.9, 0.9, 0.5, 0.0],
+        [0.9, 0.9, 0.5, 1.0],
+    ];
+    let Some(r) = evaluate(&source, &cases) else {
+        return;
+    };
+    assert!(r[0] < -0.2 && r[1] > 0.3);
+    assert!(r[2].abs() < 0.05 && r[3].abs() < 0.05);
+}
+
+#[test]
+fn studio_skin_keeps_patch_centres_through_scale_changes_gpu() {
+    let object = crate::object_wgsl().replace("\r\n", "\n");
+    let source: String = [
+        "snow_hash",
+        "snow_rand",
+        "snow_noise3",
+        "studio_patch",
+        "studio_relief",
+        "studio_skin_band",
+        "studio_skin",
+    ]
+    .iter()
+    .map(|name| shader_function(&object, name, &[]))
+    .collect();
+    let source = source
+        + "
+fn rule(v: vec4<f32>) -> f32 {
+    return dot(studio_skin(v.xy, v.z, v.w), vec3<f32>(0.5, 0.25, 1.0));
+}";
+    let cases = [
+        [0.327, 0.443, 0.0001, 0.4],
+        [0.327, 0.443, 0.0001, 0.75],
+        [0.327, 0.443, 0.0001, 1.5],
+        [0.327, 0.443, 0.0001, 5.0],
+        [0.327, 0.443, 0.009, 0.4],
+        [0.327, 0.443, 0.00015, 1.5],
+    ];
+    let Some(r) = evaluate(&source, &cases) else {
+        return;
+    };
+    assert!((r[0] - r[2]).abs() > 0.0001);
+    assert!((r[1] - (r[0] + r[2]) * 0.5).abs() < 0.00001);
+    assert_eq!([r[3], r[4]], [0.0; 2]);
+    assert_eq!(r[2], r[5]);
+}

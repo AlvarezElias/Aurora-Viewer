@@ -5111,6 +5111,7 @@ impl Scene {
         let wearer = Self::wearer_avatar(world, idx);
         let ignored = !g.hud && o.click_action == crate::interaction::code::IGNORE;
         let bake_wearer = Self::bake_wearer(world, idx, g.hud);
+        let worn_mesh = bake_wearer.is_some() && matches!(g.geom, Some(GeomKey::Mesh { .. }));
         let rigged_owner = match g.geom {
             Some(GeomKey::Mesh { id, .. }) => match self.meshes.meta(&id).and_then(|m| m.skin).filter(|s| !s.joint_names.is_empty()) {
                 Some(skin) => {
@@ -5315,13 +5316,15 @@ impl Scene {
             }
             // texture (with bake-on-mesh redirection); without a bake wearer
             // the placeholder stays, an ordinary texture asset
-            let skin_face = avatar::bake_slot_for(&base_tex).is_some();
+            let bake = avatar::bake_slot_for(&base_tex);
             let (texture, mut source) = self.face_texture(renderer, world, base_tex, bake_wearer);
             base_tex = texture;
             // media replaces the diffuse texture (LLViewerMediaTexture::switchTexture)
             if let Some(media_tex) = world.media.face_texture(&o.full_id, fi as u8, &base_tex) {
                 base_tex = media_tex;
                 source = TexSource::Asset;
+            } else if worn_mesh && let Some((_, name)) = bake {
+                rec.set_avatar_surface(avatar::studio_surface(name, texture));
             }
             if wearer.is_none()
                 && plants::takes_camera_texture(o)
@@ -5448,7 +5451,7 @@ impl Scene {
                 rez_glow: false,
                 system: None,
                 // (its rank is written once its pass is known, finish_faces)
-                layer: rigged.then(|| RiggedLayer::new(skin_face, &o.full_id)),
+                layer: rigged.then(|| RiggedLayer::new(bake.is_some(), &o.full_id)),
                 first_person_hidden: false,
             });
         }
@@ -5855,6 +5858,7 @@ impl Scene {
                     };
                     rec.flags[0] |= flags::FULLBRIGHT;
                 } else if let Some(t) = tex.filter(|t| *t != avatar::IMG_DEFAULT_AVATAR && !t.is_nil()) {
+                    rec.set_avatar_surface(avatar::studio_surface(part.name, t));
                     let src = avatar::bake_name(part.bake_te)
                         .map(|b| world.bake_source(o.full_id, b, t))
                         .unwrap_or(TexSource::Asset);

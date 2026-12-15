@@ -562,6 +562,14 @@ in modes 0, 1 and 2. With ambient occlusion enabled, look for local shadows
 under the nose and jaw, and check the hairline for halos. With AO off,
 check the directional light alone. Tiled photos also omit local depth taps.
 The studio control includes texture detail and needs no ray tracing.
+For a repeatable movement use `AURORA_FPS_LIMIT=30` with `AURORA_DEMO_APPEARANCE=portrait-face-motion`
+and capture frames 800, 840, 880, 920, 959, 960, 961, 1000, 1040, 1080
+and 1120. Starting from the frontal portrait, the camera orbits 25 degrees
+and reaches 1.5 times the initial distance at frame 960. It retraces the
+path back to the initial pose. Compare matching views whose frame numbers
+sum to 1920. Check the eyes, cheek texture and hairline for shimmer and
+sliding. Confirm the window presented normally before using captures.
+The motion scenario works on all platforms. The new finish is Mac-only.
 
 `AURORA_DEMO_GFX004`: only with both demo mode and `AURORA_CAPTURE`, resets the
 launch's camera and photo options to defaults, disables depth of field and
@@ -13699,7 +13707,7 @@ In `showcase-hd`, the selected outfit has a 1024 px striped portrait loaded from
 texture disk cache, as after login. Reopen the showcase or select the outfit again:
 the card keeps its thumbnail and the large pane shows the striped portrait.
 
-**`AURORA_DEMO_APPEARANCE=gallery|gallery-fit|gallery-fill|showcase|showcase-hd|portrait|portrait-not-worn|portrait-shot|portrait-bust|portrait-face|portrait-profile|photo-mode|portrait-hd|portrait-hd-poor|photo-mode-hd|batch|batch-run|batch-run-wait|batch-hd|batch-hd-poor|batch-folder|outfits|multi-gallery|multi-outfits|multi-items|multi-worn|clipboard|folders|folders-outfits|folders-many|folders-many-outfits|folders-deep|folders-deep-outfits|worn|save|edit|layers|layers-drag|layers-hold|wearables|wearables-outfits|wearables-edit|menu|duplicates|broken|take-off-folder|json-import|json-partial|xml|xml-unavailable`**
+**`AURORA_DEMO_APPEARANCE=gallery|gallery-fit|gallery-fill|showcase|showcase-hd|portrait|portrait-not-worn|portrait-shot|portrait-bust|portrait-face|portrait-face-motion|portrait-profile|photo-mode|portrait-hd|portrait-hd-poor|photo-mode-hd|batch|batch-run|batch-run-wait|batch-hd|batch-hd-poor|batch-folder|outfits|multi-gallery|multi-outfits|multi-items|multi-worn|clipboard|folders|folders-outfits|folders-many|folders-many-outfits|folders-deep|folders-deep-outfits|worn|save|edit|layers|layers-drag|layers-hold|wearables|wearables-outfits|wearables-edit|menu|duplicates|broken|take-off-folder|json-import|json-partial|xml|xml-unavailable`**
 — opens Appearance with four synthetic outfits:
 
 - `xml`: opens Appearance’s gear menu at frame 650, showing Export my
@@ -13759,7 +13767,7 @@ gallery's double-click continues to open the outfit's contents.
   820 points the rail becomes a menu over the grid, under 600 the preview
   gives way to the selection card under the grid.
 - `portrait`, `portrait-not-worn`, `portrait-shot`, `portrait-bust`,
-  `portrait-face`, `portrait-profile`, `photo-mode`: the showcase, then at
+  `portrait-face`, `portrait-face-motion`, `portrait-profile`, `photo-mode`: the showcase, then at
   frame 600 the outfit's auto portrait (Fider #447) of the outfit worn (in
   that framing or angle), of one not worn, or the square photo mode;
   `portrait-shot` also takes the photo at frame 900. The window: the live preview framed on
