@@ -15,7 +15,8 @@ use std::collections::HashMap;
 // Bound the extra storage to 24 MiB for the current, previous and shadow
 // products and 1 MiB of jobs. A face without room still takes the original
 // vertex path. In identity.z, bit zero is the foliage marker, bits 1..19
-// hold the one-based offset and the high bits hold the joint count.
+// hold the one-based offset and bits 20..28 hold the joint count (at most 256).
+// Bits 29..31 identify the avatar surface even on the direct path.
 const CAPACITY: u32 = 1 << 17;
 const JOBS_PER_GROUP: usize = 64 / 4;
 const PRODUCT_PLANES: u64 = 3;
@@ -208,13 +209,13 @@ impl Products {
     }
 
     pub(crate) fn detach(&mut self, rec: &mut DrawRecord) {
-        let count = rec.identity[2] >> COUNT_SHIFT;
+        let count = (rec.identity[2] >> COUNT_SHIFT) & 0x1ff;
         if count != 0 {
             self.ranges.release(Key::new(rec, count), |r| {
                 self.dispatch.update(&r, false);
                 self.jobs.rewrite_unwatched(r).fill([0; 2]);
             });
-            rec.identity[2] &= DrawRecord::FOLIAGE;
+            rec.identity[2] &= DrawRecord::SCENE_MARKS;
         }
     }
 
@@ -536,12 +537,15 @@ mod tests {
             flags: [flags::SKINNED, 7, 3, 0],
             ..Default::default()
         };
+        let mut rec = rec;
+        rec.set_avatar_surface(crate::types::AvatarSurface::Skirt);
+        let surface = rec.identity[2];
         let a = records.alloc_rigged(rec, 256);
         let b = records.alloc_rigged(rec, 256);
         let copy = *records.get(a).unwrap();
-        assert_eq!(copy.identity[2], (256 << COUNT_SHIFT) | 2);
+        assert_eq!(copy.identity[2], surface | (256 << COUNT_SHIFT) | 2);
         let plain = records.alloc(copy);
-        assert_eq!(records.get(plain).unwrap().identity[2], 0);
+        assert_eq!(records.get(plain).unwrap().identity[2], surface);
         use crate::RiggedCoverage;
         assert_eq!(records.rigged_coverage(a), RiggedCoverage::UniformOpaque);
         let mut tinted = rec;
@@ -569,7 +573,7 @@ mod tests {
         let mut changed = copy;
         changed.flags[1] += 1;
         records.set(b, changed);
-        assert_eq!(records.get(b).unwrap().identity[2], 0);
+        assert_eq!(records.get(b).unwrap().identity[2], surface);
         assert_eq!(records.skin_products.jobs.get(0), Some(&[0; 2]));
         let mut writes = GpuWrites::default();
         let wet = [0x5a_u8; 16];

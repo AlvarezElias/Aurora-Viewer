@@ -569,7 +569,7 @@ struct DrawRecord {
     anim_xf: vec4<f32>,       // texture animation: texture entry parts it leaves alone (tex_anim.rs)
     rez: vec4<u32>,           // rez effect: x start (anim clock ms), y mode | line's length (ms) << 8 | own look << 20, z bottom, w height (f32 bits)
     portal_clip: vec4<f32>,   // finite opening: center.xyz, diamond-coded entry normal
-    identity: vec4<u32>,      // x: stable per-face OIT tie-break (types.rs `oit_tie`); y: prim scene index + 1 for selection outlines (0 is background); z marks (FOLIAGE_MARK); w spare
+    identity: vec4<u32>,      // x: stable per-face OIT tie-break (types.rs `oit_tie`); y: prim scene index + 1 for selection outlines (0 is background); z foliage, skin product range and AvatarSurface; w LOD fade
 };
 
 const FLAG_FULLBRIGHT: u32 = 1u;
@@ -641,7 +641,8 @@ const PALETTE_STRIDE: u32 = 277u;
 // texels solid to the eye, without those that are in that depth while
 // their opacity still rises (blend_screen_share), which would find
 // themselves here. Bound where the blended faces are drawn
-// (`on_occlusion_surface`); a dummy elsewhere.
+// (`on_occlusion_surface`). Studio opaque shading uses this slot for the
+// completed AO prepass. Other passes bind a dummy.
 @group(0) @binding(29) var solid_depth: texture_depth_2d;
 @group(0) @binding(20) var water_interface: texture_depth_2d;
 @group(0) @binding(21) var water_air_color: texture_2d<f32>;
@@ -3125,20 +3126,66 @@ fn studio_irradiance(n: vec3<f32>) -> vec3<f32> {
     return clamp(vec3<f32>(r, g, b), vec3<f32>(0.0), vec3<f32>(1.25));
 }
 
-fn diffuse_fill(normal: vec3<f32>, frag: vec2<f32>) -> vec3<f32> {
-    let bounce = screen_indirect(frag);
+// Shared gate for both material paths and tiled photographs.
+fn studio_gain(frag: vec2<f32>) -> f32 {
     let gain = frame.cam_right.w;
-    if (gain == 0.0 || in_reflection_pass()) { return bounce; }
+    if (gain == 0.0 || in_reflection_pass()) { return 0.0; }
     if (gain < 0.0) {
         let tile = frame_photo();
         let x = screen_uv(frag).x;
-        if (select(x, tile.x + tile.z * x, tile.z > 0.0) < 0.5) { return bounce; }
+        if (select(x, tile.x + tile.z * x, tile.z > 0.0) < 0.5) { return 0.0; }
     }
+    return abs(gain);
+}
+
+// Frozen synthetic panel and texture fits from scripts/gfx-004/materials.py.
+fn studio_lobe(d: f32, rough: f32) -> f32 {
+    let h0 = max(vec4<f32>(0.0),
+        d * vec4<f32>(0.1781393, -0.2882407, -0.1574101, -0.5280320) +
+        rough * vec4<f32>(0.1422035, 1.0395091, 0.4975549, -0.1623026) +
+        vec4<f32>(0.4898806, -0.3128790, 0.5928729, 1.1500816));
+    let h1 = max(vec4<f32>(0.0),
+        d * vec4<f32>(-0.3361765, -0.8253051, 0.0752880, -0.8665552) +
+        rough * vec4<f32>(0.1430687, -0.4380095, -0.6726933, 0.7534434) +
+        vec4<f32>(-0.7026858, 0.7086805, -0.7729534, -0.2595067));
+    return 0.0282216 + dot(h0, vec4<f32>(-0.0136852, -0.6097129, 0.2102522, 0.3913300))
+        + dot(h1, vec4<f32>(-0.1541104, 0.5732703, -0.0694785, -0.4667212));
+}
+
+fn studio_panel(distance2: f32, rough: f32) -> f32 {
+    let d = clamp(distance2, 0.0, 6.0);
+    return clamp(studio_lobe(d, rough), 0.0, 1.0) * (1.0 - smoothstep(4.0, 6.0, d));
+}
+
+// Camera-relative softboxes. Use the authored reflection response, never
+// turn a matte legacy face into a reflector. Leave probe captures alone.
+fn studio_specular(ray: vec3<f32>, rough: f32, frag: vec2<f32>) -> vec3<f32> {
+    let gain = studio_gain(frag);
+    if (gain == 0.0 || rough >= 0.92) { return vec3<f32>(0.0); }
+    let x = frame.cam_right.xyz;
+    let y = frame.cam_up.xyz;
+    let r = vec3<f32>(dot(ray, x), dot(ray, y), dot(ray, cross(x, y)));
+    let key = studio_panel(12.0 * (1.0 - dot(r, normalize(vec3<f32>(-0.76, 0.63, 0.72)))), rough);
+    let fill = studio_panel(15.0 * (1.0 - dot(r, normalize(vec3<f32>(0.88, 0.16, 0.31)))), rough);
+    let rim = studio_panel(32.0 * (1.0 - dot(r, normalize(vec3<f32>(0.46, 0.71, -0.74)))), rough);
+    return (key * vec3<f32>(1.9, 1.4, 1.05) + fill * vec3<f32>(0.42, 0.72, 1.3)
+        + rim * vec3<f32>(0.95, 1.45, 2.0)) * gain * (1.0 - smoothstep(0.48, 0.92, rough));
+}
+
+// Per fragment, set by shade_material for worn surfaces only. The first
+// component shapes the virtual panel, the second attenuates diffuse sky.
+// Leave local lamps, direct sunlight, metal reflections and emission alone.
+var<private> studio_shape: vec2<f32> = vec2<f32>(1.0);
+
+fn diffuse_fill(normal: vec3<f32>, frag: vec2<f32>) -> vec3<f32> {
+    let bounce = screen_indirect(frag);
+    let gain = studio_gain(frag);
+    if (gain == 0.0) { return bounce; }
     let right = frame.cam_right.xyz;
     let up = frame.cam_up.xyz;
     let n = vec3<f32>(dot(normal, right), dot(normal, up), dot(normal, cross(right, up)));
     let ao = clamp(screen_ao(frag), 0.0, 1.0);
-    return bounce + studio_irradiance(n) * (abs(gain) * ao);
+    return bounce + studio_irradiance(n) * (0.34 * gain * ao * studio_shape.x);
 }
 
 // `screen_sky` and `screen_open` in a reflection pass, which has no screen
@@ -3457,7 +3504,7 @@ fn shade_pbr(base: vec3<f32>, metallic: f32, roughness_in: f32, env_roughness_in
     if (env_of_sky) {
         occl *= sky;
     }
-    col += diffuse_color * amb * ao * mat_ao * sky;
+    col += diffuse_color * amb * ao * mat_ao * sky * studio_shape.y;
     col += diffuse_color * diffuse_fill(n, frag) * mat_ao;
     if (legacy) {
         return col;
@@ -3467,7 +3514,9 @@ fn shade_pbr(base: vec3<f32>, metallic: f32, roughness_in: f32, env_roughness_in
         env = mix(env, m.rgb, m.a);
         occl = mix(occl, 1.0, m.a);
     }
-    col += env * env_brdf(f0, env_rough, nv) * occl * mat_ao;
+    let response = env_brdf(f0, env_rough, nv);
+    col += env * response * occl * mat_ao;
+    col += studio_specular(r, env_rough, frag) * response * spec_ao * mat_ao * (1.0 - m.a);
     return col;
 }
 
@@ -4194,7 +4243,7 @@ fn ll_classic_sun_ambient(base: vec3<f32>, n: vec3<f32>, shadow: f32, frag: vec2
     let nl_sun = max(dot(n, frame.sun_dir.xyz), 0.0);
     if (ll_classic_mode()) {
         let sunlit = a.sunlit * 1.35 * sun_glass;
-        let irr = ll_ssao(a.amblit * ll_ambient_lighting(n), frag);
+        let irr = ll_ssao(a.amblit * ll_ambient_lighting(n), frag) * sqrt(studio_shape.y);
         let sun_contrib = vec3<f32>(classic_shadowed(pow(nl_sun, 1.2), shadow));
         // GTAO's indirect light (Aurora's own: the Legacy Viewer has none)
         return (srgb_to_linear(irr * 0.9 + ll_linear_to_srgb(sun_contrib) * sunlit * 0.7) + diffuse_fill(n, frag)) * base;
@@ -4202,7 +4251,7 @@ fn ll_classic_sun_ambient(base: vec3<f32>, n: vec3<f32>, shadow: f32, frag: vec2
     // linear mode: grey sky ambient, linear sunlight, plain lambert
     let amb_lin = srgb_to_linear(a.amblit * ll_ambient_lighting(n));
     let amb_grey = vec3<f32>(dot(amb_lin, vec3<f32>(0.2126, 0.7152, 0.0722)));
-    let irr = ll_ssao(select(amb_grey, amb_lin, colored_sky_ambient()), frag);
+    let irr = ll_ssao(select(amb_grey, amb_lin, colored_sky_ambient()), frag) * studio_shape.y;
     return (irr + classic_shadowed(nl_sun, shadow) * srgb_to_linear(a.sunlit) * sun_glass + diffuse_fill(n, frag)) * base;
 }
 
@@ -4255,7 +4304,7 @@ fn ll_classic_pbr(base: vec3<f32>, metallic: f32, roughness_in: f32, env_roughne
     let diffuse_color = ll_pbr_diffuse_color(base, metallic);
     let nv = max(dot(n, v), 1e-4);
     let sunlit = a.sunlit * 1.35;
-    let irr = srgb_to_linear(ll_ssao(a.amblit * ll_ambient_lighting(n), frag) * 0.9);
+    let irr = srgb_to_linear(ll_ssao(a.amblit * ll_ambient_lighting(n), frag) * 0.9) * studio_shape.y;
     let l = normalize(frame.sun_dir.xyz);
     let nl = max(dot(n, l), 0.0);
     var final_sun = vec3<f32>(0.0);
@@ -4291,6 +4340,7 @@ fn ll_classic_pbr(base: vec3<f32>, metallic: f32, roughness_in: f32, env_roughne
     // ambient (finalAmbient) does not take that occlusion. GTAO adds its
     // specular occlusion (Aurora's own: the Legacy Viewer has no bent
     // normal), 1 otherwise.
+    env += studio_specular(r, env_rough, frag) * (1.0 - m.a);
     col += env * env_brdf(f0, env_rough, nv) * mat_ao * specular_occlusion(frag, r, env_rough, 1.0);
     return col;
 }

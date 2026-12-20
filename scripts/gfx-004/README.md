@@ -5,6 +5,11 @@
 Train the camera-relative lighting network with `python3 -B scripts/gfx-004/studio.py`
 from the repository root using CPU PyTorch. See [model and controls](../../fork-docs/epics/apple-silicon-graphics/tasks/GFX-004/STUDIO-2026-12-13.md).
 
+The same CPU environment can run `materials.py` (panel reflections and texture
+correction), `volume.py` (local light visibility) and `relief.py` (microrelief).
+They print the frozen shader functions and held-out errors. The runtime needs
+only the embedded shader constants. See the [surface detail comparison](../../fork-docs/epics/apple-silicon-graphics/tasks/GFX-004/RELIEF-2026-12-13.md).
+
 ## Moving shadows
 
 Run `python3 -B scripts/gfx-004/occlusion.py` with CPU PyTorch to retrain

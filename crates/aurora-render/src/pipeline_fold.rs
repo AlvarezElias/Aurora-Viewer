@@ -374,6 +374,19 @@ pub(super) struct Switches {
     water: Option<WaterSwitches>,
 }
 
+// On M3 Max, specializing a disabled sun shadow switch crashes the
+// Metal compiler for the scene (#6308 on M4). In the same binary, 0x7f
+// fails and 0x7d compiles. Keep just this switch in the frame uniform.
+// Apply before building the key so pruning, pipeline constants and reuse
+// all agree. Water has its own working set and needs no workaround.
+fn scene_groups(groups: u32, params_z: f32, macos: bool) -> u32 {
+    if macos && params_z == 0.0 {
+        groups & !more::SHADOWS
+    } else {
+        groups
+    }
+}
+
 impl Switches {
     /// The switches of a frame with these words, or none for a frame that
     /// is not folded: a photo's tile (`frame_photo` folds to none), or a
@@ -1038,7 +1051,8 @@ impl Folder {
     ) -> Option<Arc<Set>> {
         let sources = self.sources.as_ref()?;
         let clock = SystemTime::now();
-        let mut now = self.switches(words, clock);
+        let groups = scene_groups(self.more.groups(clock), words.params_z, cfg!(target_os = "macos"));
+        let mut now = self.switches(words, clock, groups);
         // Off/alt retain every other folded switch for an A/B measurement.
         static DRY: std::sync::OnceLock<Mode> = std::sync::OnceLock::new();
         let mode = DRY.get_or_init(|| Mode::parse(std::env::var("AURORA_PIPELINE_FOLD_DRY").ok().as_deref()));
@@ -1101,7 +1115,7 @@ impl Folder {
         self.above = water.is_some_and(|water| water.above);
         let now = water
             .filter(|_| self.water_mode.folds(clock))
-            .and_then(|water| Some(self.switches(words, clock)?.with_water(water)));
+            .and_then(|water| Some(self.switches(words, clock, self.more.groups(clock))?.with_water(water)));
         let sources = self.water_sources.as_ref()?;
         if !settled || now.is_some_and(|s| !SESSION.lock().allows(s)) {
             return self.water.frame_idle(now);
@@ -1122,13 +1136,11 @@ impl Folder {
 
     /// The switches of the frame of `words`, drawn at `clock`; none: it is
     /// not folded.
-    fn switches(&self, words: &Words, clock: SystemTime) -> Option<Switches> {
+    fn switches(&self, words: &Words, clock: SystemTime, groups: u32) -> Option<Switches> {
         let even = even_five(clock);
         let folds = self.mode.folds(clock) && self.prune.folds(even);
         let pruned = self.read.is_some() && self.prune.sets(even);
-        Switches::of(words, self.more.groups(clock))
-            .filter(|_| folds)
-            .map(|s| s.pruned(pruned))
+        Switches::of(words, groups).filter(|_| folds).map(|s| s.pruned(pruned))
     }
 }
 
@@ -1682,6 +1694,23 @@ mod tests {
         slid.sky_ll[1] = f32::NAN;
         slid.soft[2] = f32::INFINITY;
         assert_eq!(of(&slid), of(&w));
+    }
+
+    #[test]
+    fn mac_scene_reads_disabled_shadows_from_the_uniform_only() {
+        let off = Words { params_z: 0.0, ..words() };
+        let on = words();
+        for requested in 0..=more::ALL {
+            assert_eq!(scene_groups(requested, on.params_z, true), requested);
+            assert_eq!(scene_groups(requested, off.params_z, false), requested);
+            assert_eq!(scene_groups(requested, off.params_z, true), requested & !more::SHADOWS);
+        }
+        let scene = |w: &Words| Switches::of(w, scene_groups(more::ALL, w.params_z, true)).expect("plain frame");
+        let key = scene(&off);
+        assert_eq!(key, scene(&Words { params_z: -0.0, ..off }));
+        assert_ne!(key, scene(&on));
+        assert!(key.constants().contains(&("FOLD_MORE", 125.0)));
+        assert_eq!(scene(&on), of(&on).expect("all groups"));
     }
 
     #[test]

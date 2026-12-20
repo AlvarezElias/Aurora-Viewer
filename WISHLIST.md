@@ -13,11 +13,11 @@ conditional neural denoising for a defined lighting effect, and experimental
 generative image enhancement. The latter is the main visual interest;
 MetalFX reconstruction alone does not provide it.
 
-The [GFX epic](fork-docs/epics/apple-silicon-graphics/README.md) contains the
-analysis, decisions, shared validation plan and separate GFX-001 through
-GFX-004 folders. The [GFX-004 still experiment](fork-docs/epics/apple-silicon-graphics/tasks/GFX-004/PUBLIC-WEIGHTS-2026-11-30.md) has local M3 Max measurements and two reviewable scene edits. Human appearance review remains pending.
-The epic records the official no-AI product claim and unresolved model-use
-and distribution questions before a runtime feature is chosen.
+The [graphics epic](fork-docs/epics/apple-silicon-graphics/README.md) tracks the prototypes.
+The visual goal is [more realistic materials with the same avatar](fork-docs/epics/apple-silicon-graphics/tasks/GFX-004/AVATAR-2026-12-13.md).
+Improve the appearance of skin, eyes, beards, hair, clothes and accessories
+without replacing faces, changing identity or losing authored markings.
+Check detail while moving as well as in still portraits.
 
 ## Tabbed viewer sessions
 

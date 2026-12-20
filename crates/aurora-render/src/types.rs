@@ -381,6 +381,20 @@ pub fn lod_fade_value(mode: u32, start_ms: u32) -> u32 {
     if mode & 3 == 0 { 0 } else { (start_ms & !3) | (mode & 3) }
 }
 
+/// Local hints for Aurora's studio lighting. A body bake can include
+/// clothing or markings. The hint identifies the source of the bake.
+/// Stored in bits 29–31 of `DrawRecord::identity[2]` for object.wgsl.
+#[repr(u32)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AvatarSurface {
+    Unknown = 0,
+    Body = 2,
+    Eyes = 4,
+    Hair = 6,
+    Eyelashes = 8,
+    Skirt = 10,
+}
+
 /// Per-face GPU record (must match `DrawRecord` in common.wgsl).
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
@@ -426,7 +440,7 @@ pub struct DrawRecord {
     /// same on every launch; the stochastic masks are seeded by it and the
     /// triangle, oit_stochastic.rs). y: the prim's scene index plus one,
     /// shared by all its faces in the selection outline (zero is background).
-    /// z: [`DrawRecord::FOLIAGE`] and a rigged face's product range
+    /// z: [`DrawRecord::FOLIAGE`], [`AvatarSurface`] and a rigged face's product range
     /// (skin_products.rs). w: its part in a change of its
     /// object's level of detail ([`lod_fade_value`], 0: none).
     pub identity: [u32; 4],
@@ -502,6 +516,14 @@ impl DrawRecord {
     /// (Aurora Weather's canopy map, object.wgsl `fs_canopy`; worn objects
     /// never count).
     pub const FOLIAGE: u32 = 1;
+
+    // The renderer owns bits 1..=28 for joint products. Scene updates
+    // replace the other four bits without changing that allocation.
+    pub(crate) const SCENE_MARKS: u32 = Self::FOLIAGE | 0xe000_0000;
+
+    pub fn set_avatar_surface(&mut self, surface: AvatarSurface) {
+        self.identity[2] = (self.identity[2] & !0xe000_0000) | ((surface as u32) << 28);
+    }
 
     pub fn foliage(&self) -> bool {
         self.identity[2] & Self::FOLIAGE != 0
@@ -1979,7 +2001,7 @@ pub struct RenderSettings {
     pub ao_method: AoMethod,
     /// Mac fork's indirect-light filter: standard, learned, or split comparison.
     pub neural_ssil: u8,
-    /// Diffuse studio light in the main view. Negative selects right half only.
+    /// Studio lighting and texture detail in the main view. Negative selects right half only.
     pub studio_gain: f32,
     /// With GTAO: its occlusion as a visibility bitmask and one bounce of
     /// light from the surfaces around (gtao.rs, `main_bitmask`).
@@ -4330,6 +4352,22 @@ mod tests {
         let body = &object[start..start + object[start..].find("\n}").expect("end")];
         assert!(body.contains("(rec.flags.w & FLAG_PICK_IGNORES_ALPHA) == 0u"));
         assert!(!body.contains("FLAG_EMISSIVE_MASK"));
+    }
+
+    #[test]
+    fn avatar_surfaces_leave_foliage_and_other_identity_bits_intact() {
+        use AvatarSurface::*;
+        let mut rec = DrawRecord {
+            identity: [53, 44, 0x101, 31],
+            ..Default::default()
+        };
+        for (surface, bits) in [(Body, 2), (Eyes, 4), (Hair, 6), (Eyelashes, 8), (Skirt, 10), (Unknown, 0)] {
+            rec.set_avatar_surface(surface);
+            assert_eq!(rec.identity, [53, 44, 0x101 | (bits << 28), 31]);
+            rec.set_foliage(false);
+            assert_eq!(rec.identity[2], 0x100 | (bits << 28));
+            rec.set_foliage(true);
+        }
     }
 
     /// A change of level of detail keeps its mode in the two low bits and

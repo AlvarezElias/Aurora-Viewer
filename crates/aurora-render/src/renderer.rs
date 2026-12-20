@@ -2947,6 +2947,9 @@ struct FrameGroups {
     mask: wgpu::BindGroup,
     /// Prepass and scene pass A: no scene copy / depth reads.
     a: wgpu::BindGroup,
+    /// Scene A with the completed occlusion prepass for studio lighting.
+    /// Keep this out of group A itself, which also writes the prepass.
+    studio: Option<wgpu::BindGroup>,
     /// Scene pass B: everything.
     b: wgpu::BindGroup,
     /// `b` with `Targets::water_copy` as the scene: the water drawn over
@@ -10619,6 +10622,26 @@ impl Backend {
                 soft,
                 &dummies.black,
             ),
+            studio: t.ao_depth.as_ref().filter(|_| cfg!(target_os = "macos")).map(|(_, view)| {
+                mk(
+                    "studio receiver depth",
+                    frame_buffer,
+                    ao,
+                    water,
+                    mirror,
+                    &dummies.black,
+                    &dummies.depth,
+                    view,
+                    contact,
+                    glass,
+                    il,
+                    open,
+                    false,
+                    true,
+                    soft,
+                    &dummies.black,
+                )
+            }),
             blend: mk(
                 "frame blend",
                 frame_buffer,
@@ -19608,6 +19631,11 @@ impl Backend {
             draw(&mut pass, terrain_pbr, rg.terrain_pbr);
             draw(&mut pass, terrain_pbr, rg.terrain_mask);
             pass_mark(&mut pass, MARK_TERRAIN_END);
+            if main.cam_right[3] != 0.0
+                && let Some(studio) = &self.groups.studio
+            {
+                pass.set_bind_group(0, studio, &[]);
+            }
             let scene_pipes = [
                 (opaque, rg.opaque),
                 (opaque_2s, rg.opaque_2s),
@@ -25117,7 +25145,10 @@ mod tests {
         // (and each reads the environment through it alone)
         for line in [
             "ProbeLookup(r, env_rough * probe_max_lod(), false)",
-            "col += env * env_brdf(f0, env_rough, nv) * occl * mat_ao;",
+            "let response = env_brdf(f0, env_rough, nv);",
+            "col += env * response * occl * mat_ao;",
+            "col += studio_specular(r, env_rough, frag) * response * spec_ao * mat_ao * (1.0 - m.a);",
+            "env += studio_specular(r, env_rough, frag) * (1.0 - m.a);",
             "var env = probe_radiance(probe_point(world_pos, n), frag, r, env_rough, sky_env);",
             "col += env * env_brdf(f0, env_rough, nv) * mat_ao * specular_occlusion(frag, r, env_rough, 1.0);",
         ] {

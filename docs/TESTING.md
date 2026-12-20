@@ -714,6 +714,22 @@ for studio. With `AURORA_DEMO_PROJECTOR=cluster` compare the posts and
 floor from a fixed camera. In mode 2 the right half gains warm key, cool
 fill and rim light. Check that the interface and sky are unchanged by the
 direct lighting. Exposure and reflections can respond to the lit scene.
+With `AURORA_DEMO_PBR_METAL=1`, check the softbox highlights on the
+three spheres and the masked cube. With `AURORA_DEMO_CLASSIC=1`, inspect
+the baked face and clothing at close range and during camera motion.
+Add `AURORA_DEMO_APPEARANCE=portrait-face` and compare the same camera
+in modes 0, 1 and 2. With ambient occlusion enabled, look for local shadows
+under the nose and jaw, and check the hairline for halos. With AO off,
+check the directional light alone. Tiled photos also omit local depth taps.
+The studio control includes texture detail and needs no ray tracing.
+For a repeatable movement use `AURORA_FPS_LIMIT=30` with `AURORA_DEMO_APPEARANCE=portrait-face-motion`
+and capture frames 800, 840, 880, 920, 959, 960, 961, 1000, 1040, 1080
+and 1120. Starting from the frontal portrait, the camera orbits 25 degrees
+and reaches 1.5 times the initial distance at frame 960. It retraces the
+path back to the initial pose. Compare matching views whose frame numbers
+sum to 1920. Check the eyes, cheek texture and hairline for shimmer and
+sliding. Confirm the window presented normally before using captures.
+The motion scenario works on all platforms. The new finish is Mac-only.
 
 `AURORA_DEMO_GFX004`: only with both demo mode and `AURORA_CAPTURE`, resets the
 launch's camera and photo options to defaults, disables depth of field and
@@ -14262,7 +14278,7 @@ In `showcase-hd`, the selected outfit has a 1024 px striped portrait loaded from
 texture disk cache, as after login. Reopen the showcase or select the outfit again:
 the card keeps its thumbnail and the large pane shows the striped portrait.
 
-**`AURORA_DEMO_APPEARANCE=gallery|gallery-fit|gallery-fill|showcase|showcase-hd|portrait|portrait-not-worn|portrait-shot|portrait-bust|portrait-face|portrait-profile|photo-mode|portrait-hd|portrait-hd-poor|photo-mode-hd|batch|batch-run|batch-run-wait|batch-hd|batch-hd-poor|batch-folder|outfits|multi-gallery|multi-outfits|multi-items|multi-worn|clipboard|folders|folders-outfits|folders-many|folders-many-outfits|folders-deep|folders-deep-outfits|worn|save|edit|layers|layers-drag|layers-hold|wearables|wearables-outfits|wearables-edit|menu|duplicates|broken|take-off-folder|json-import|json-partial|xml|xml-unavailable`**
+**`AURORA_DEMO_APPEARANCE=gallery|gallery-fit|gallery-fill|showcase|showcase-hd|portrait|portrait-not-worn|portrait-shot|portrait-bust|portrait-face|portrait-face-motion|portrait-profile|photo-mode|portrait-hd|portrait-hd-poor|photo-mode-hd|batch|batch-run|batch-run-wait|batch-hd|batch-hd-poor|batch-folder|outfits|multi-gallery|multi-outfits|multi-items|multi-worn|clipboard|folders|folders-outfits|folders-many|folders-many-outfits|folders-deep|folders-deep-outfits|worn|save|edit|layers|layers-drag|layers-hold|wearables|wearables-outfits|wearables-edit|menu|duplicates|broken|take-off-folder|json-import|json-partial|xml|xml-unavailable`**
 — opens Appearance with four synthetic outfits:
 
 - `xml`: opens Appearance’s gear menu at frame 650, showing Export my
@@ -14322,7 +14338,7 @@ gallery's double-click continues to open the outfit's contents.
   820 points the rail becomes a menu over the grid, under 600 the preview
   gives way to the selection card under the grid.
 - `portrait`, `portrait-not-worn`, `portrait-shot`, `portrait-bust`,
-  `portrait-face`, `portrait-profile`, `photo-mode`: the showcase, then at
+  `portrait-face`, `portrait-face-motion`, `portrait-profile`, `photo-mode`: the showcase, then at
   frame 600 the outfit's auto portrait (Fider #447) of the outfit worn (in
   that framing or angle), of one not worn, or the square photo mode;
   `portrait-shot` also takes the photo at frame 900. The window: the live preview framed on
@@ -18750,7 +18766,12 @@ What the inventory must show with these scenarios:
   (`features.x`, `.y`), `8` the weather fog's mode (`fog_look[2].w`),
   `10` the coloured sky ambient and the mip bias (`sky_obj_light.w`,
   `tex_lod.x`), `20` a mirror in the frame or none, `40` the probes on or
-  off (`probe_set.enabled`). Default: all of them (`7f`). `off`: none,
+  off (`probe_set.enabled`). All groups are requested by default (`7f`).
+  On the personal macOS fork a scene with sun shadows disabled always
+  reads that switch from the frame uniform to avoid a Metal compiler
+  failure. It uses `7d` when all groups are requested. Water still uses
+  its requested mask. Check both sets for refusals in the log.
+  `off` requests none of the extra groups,
   the first folding alone. `alt`: none while the seconds of the clock,
   divided by five, are even (the seconds `AURORA_PIPELINE_FOLD=alt` draws
   generic), the groups asked for otherwise; `alt:41` alternates the

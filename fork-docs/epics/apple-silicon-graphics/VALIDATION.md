@@ -4,6 +4,12 @@
 
 ## Evidence available now
 
+- [Avatar fidelity](tasks/GFX-004/AVATAR-2026-12-13.md) lists the human comparisons still needed.
+  [Studio materials](tasks/GFX-004/MATERIALS-2026-12-13.md) covers synthetic fits,
+  scene captures and capped timings. The current shader preserves geometry.
+- [Metal shader compilation](METAL-FOLD-2026-12-13.md) records the failure, mask comparison
+  and macOS verification. This test is independent of grid performance.
+
 [GFX-001 portrait reuse](tasks/GFX-001/SCALER-REUSE-2026-12-13.md) records the feature-branch measurements. The [upstream assessment](tasks/GFX-001/UPSTREAM.md) describes the separate baseline needed before an official proposal.
 
 The [GFX-004 experiment](tasks/GFX-004/PUBLIC-WEIGHTS-2026-11-30.md) records the three synthetic fixtures, the two reviewable edits, the withheld avatar and local time and memory measurements. Human appearance review remains open. These measurements were taken before the 2026-12-01 upstream merge.

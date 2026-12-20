@@ -22,7 +22,7 @@
 
 use aurora_assets::{LlmMesh, Skeleton};
 use aurora_llsd::xml;
-use aurora_render::{SkinVertex, Vertex};
+use aurora_render::{AvatarSurface, SkinVertex, Vertex};
 use glam::{Mat4, Quat, Vec3};
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -67,6 +67,33 @@ pub fn bake_slot_for(id: &Uuid) -> Option<(usize, &'static str)> {
 
 pub fn bake_name(te_index: usize) -> Option<&'static str> {
     BAKES.iter().find(|(i, _, _)| *i == te_index).map(|(_, n, _)| *n)
+}
+
+/// Aurora studio lighting uses system part names or the resolved mesh
+/// bake channel. The system eyelashes share the head bake. Preserve their
+/// separate mark and avoid guessing what an auxiliary channel contains.
+pub(super) fn studio_surface(name: &str, texture: Uuid) -> AvatarSurface {
+    if texture.is_nil()
+        || matches!(
+            texture,
+            IMG_DEFAULT_AVATAR
+                | IMG_INVISIBLE
+                | aurora_prim::te::IMG_DEFAULT
+                | aurora_prim::te::BLANK_TEXTURE
+                | aurora_prim::te::TRANSPARENT_TEXTURE
+        )
+        || bake_slot_for(&texture).is_some()
+    {
+        return AvatarSurface::Unknown;
+    }
+    match name {
+        "head" | "upper" | "lower" | "leftarm" | "leftleg" => AvatarSurface::Body,
+        "eyes" | "eye_left" | "eye_right" => AvatarSurface::Eyes,
+        "hair" => AvatarSurface::Hair,
+        "eyelashes" => AvatarSurface::Eyelashes,
+        "skirt" => AvatarSurface::Skirt,
+        _ => AvatarSurface::Unknown,
+    }
 }
 
 /// The bakes of an avatar that "Refresh textures" downloads again
@@ -709,6 +736,37 @@ mod tests {
         let pelvis_end = (sat[pelvis_joint] * pelvis_bind).transform_point3(v);
         assert!(root_end.abs_diff_eq(v, 1e-5), "{root_end:?}");
         assert!(pelvis_end.distance(v) > 1.0, "{pelvis_end:?}");
+    }
+
+    #[test]
+    fn studio_surfaces_distinguish_system_parts_and_mesh_bake_channels() {
+        use AvatarSurface::*;
+        let resolved = Uuid::from_u128(1);
+        for (te, name, placeholder) in BAKES {
+            let expected = match te {
+                8 | 9 | 10 | 40 | 41 => Body,
+                11 => Eyes,
+                19 => Skirt,
+                20 => Hair,
+                _ => Unknown,
+            };
+            assert_eq!(studio_surface(name, resolved), expected, "{name}");
+            assert_eq!(studio_surface(name, placeholder), Unknown);
+        }
+        assert_eq!(studio_surface("eyelashes", resolved), Eyelashes);
+        for eye in ["eye_left", "eye_right"] {
+            assert_eq!(studio_surface(eye, resolved), Eyes);
+        }
+        for missing in [
+            Uuid::nil(),
+            IMG_DEFAULT_AVATAR,
+            IMG_INVISIBLE,
+            aurora_prim::te::IMG_DEFAULT,
+            aurora_prim::te::BLANK_TEXTURE,
+            aurora_prim::te::TRANSPARENT_TEXTURE,
+        ] {
+            assert_eq!(studio_surface("head", missing), Unknown);
+        }
     }
 
     #[test]

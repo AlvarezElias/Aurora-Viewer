@@ -1579,7 +1579,7 @@ fn image(cx: &mut Cx) {
     cx.group(tr!("ui-options-neural-rendering"), |cx| {
         cx.experimental().wide().keywords("neural rendering studio relighting").combo(
             tr!("ui-options-studio-light"),
-            tr!("ui-options-studio-light-help"),
+            tr!("ui-options-studio-materials-help"),
             &field!(neural_studio),
             &[
                 (0, tr!("ui-options-disabled")),
@@ -1588,12 +1588,12 @@ fn image(cx: &mut Cx) {
             ],
         );
         if cx.s.neural_studio == 2 {
-            cx.note(tr!("ui-options-studio-split"));
+            cx.note(tr!("ui-options-studio-materials-split"));
         }
         cx.greyed(cx.s.neural_studio == 0);
         cx.wide().slider(
             tr!("ui-options-studio-strength"),
-            tr!("ui-options-studio-strength-help"),
+            tr!("ui-options-studio-materials-strength-help"),
             &field!(neural_studio_strength),
             0..=150,
             "%",

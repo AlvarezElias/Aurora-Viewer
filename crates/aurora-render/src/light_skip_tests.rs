@@ -19,7 +19,8 @@ fn shader_struct(shader: &str, name: &str) -> String {
 /// of the reflected rays' occlusions made.
 fn surroundings(common: &str) -> String {
     let mut source = String::from(
-        "struct Frame {
+        "var<private> studio_shape: vec2<f32> = vec2<f32>(1.0);
+struct Frame {
     cam_right: vec4<f32>,
     cam_up: vec4<f32>,
     sun_dir: vec4<f32>,
@@ -101,6 +102,10 @@ fn same(a: vec3<f32>, b: vec3<f32>) -> bool {
 }
 ";
     for name in [
+        "studio_gain",
+        "studio_lobe",
+        "studio_panel",
+        "studio_specular",
         "studio_irradiance",
         "diffuse_fill",
         "projector_walk",
@@ -623,4 +628,183 @@ fn rule(v: vec4<f32>) -> f32 {
     assert_eq!(r[1], r[3]);
     assert_eq!(r[0], r[4]);
     assert!((r[5] - (r[0] + r[1]) * 0.5).abs() < 1e-5);
+}
+
+#[test]
+fn studio_panels_follow_the_reflected_direction_and_roughness_gpu() {
+    let source = surroundings(&crate::common_wgsl().replace("\r\n", "\n"))
+        + "
+fn rule(v: vec4<f32>) -> f32 {
+    frame.cam_right = vec4<f32>(1.0, 0.0, 0.0, v.x);
+    frame.cam_up = vec4<f32>(0.0, 1.0, 0.0, 0.0);
+    reflection_probe = v.w > 0.0;
+    let key = normalize(vec3<f32>(-0.76, 0.63, 0.72));
+    return studio_specular(key * v.z, v.y, vec2<f32>(0.25)).r;
+}";
+    let cases = [
+        [1.0, 0.05, 1.0, 0.0],
+        [1.0, 0.6, 1.0, 0.0],
+        [1.0, 1.0, 1.0, 0.0],
+        [0.0, 0.05, 1.0, 0.0],
+        [1.0, 0.05, -1.0, 0.0],
+        [1.0, 0.05, 1.0, 1.0],
+        [-1.0, 0.05, 1.0, 0.0],
+    ];
+    let Some(r) = evaluate(&source, &cases) else {
+        return;
+    };
+    assert!(r[0] > r[1] && r[1] > 0.0);
+    assert!(r[2..].iter().all(|&value| value == 0.0));
+}
+
+#[test]
+fn studio_texture_detail_preserves_flat_colour_and_alpha_edges_gpu() {
+    let object = crate::object_wgsl().replace("\r\n", "\n");
+    let source = shader_function(&object, "studio_detail", &[])
+        + &shader_function(&object, "studio_reconstruct", &[])
+        + "
+fn rule(v: vec4<f32>) -> f32 {
+    let c = vec4<f32>(vec3<f32>(0.5), 1.0);
+    let p = vec4<f32>(vec3<f32>(v.x), v.y);
+    return studio_reconstruct(c, p, p, p, p, v.z, v.w > 0.0).r;
+}";
+    let cases = [
+        [0.5, 1.0, 1.0, 1.0],
+        [0.46, 1.0, 1.0, 1.0],
+        [0.54, 1.0, 1.0, 1.0],
+        [0.46, 0.0, 1.0, 1.0],
+        [0.46, 1.0, 0.0, 1.0],
+        [0.46, 1.0, 1.0, 0.0],
+    ];
+    let Some(r) = evaluate(&source, &cases) else {
+        return;
+    };
+    assert_eq!([r[0], r[3], r[4]], [0.5; 3]);
+    assert!(r[5] > r[1] && r[1] > 0.5 && r[5] <= 0.555);
+    assert!((0.445..0.5).contains(&r[2]));
+}
+
+#[test]
+fn studio_avatar_key_tracks_direction_and_nearby_occluders_gpu() {
+    let object = crate::object_wgsl().replace("\r\n", "\n");
+    let source = shader_function(&object, "studio_key", &[])
+        + &shader_function(&object, "studio_rise", &[])
+        + &shader_function(&object, "studio_response", &[])
+        + "
+fn rule(v: vec4<f32>) -> f32 {
+    let n = normalize(vec3<f32>(0.0, v.x, 1.0));
+    let h = studio_rise(vec3<f32>(0.001, 0.0, v.y), vec3<f32>(0.0, 0.0, 1.0));
+    // Cover the upper-left panel, leaving the lower and right horizons open.
+    let key = studio_key(n, vec4<f32>(h, h, 0.0, 0.0));
+    let response = studio_response(key, v.z);
+    return select(response.x, response.y, v.w > 0.0);
+}";
+    let cases = [
+        [0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.02, 1.0, 0.0],
+        [0.0, 0.2, 1.0, 0.0],
+        [0.0, -0.02, 1.0, 0.0],
+        [1.0, 0.0, 1.0, 0.0],
+        [-1.0, 0.0, 1.0, 0.0],
+        [0.0, 0.02, 1.5, 1.0],
+        [0.0, 0.02, 0.0, 1.0],
+    ];
+    let Some(r) = evaluate(&source, &cases) else {
+        return;
+    };
+    assert!(r[0] > r[1] + 0.4);
+    assert_eq!([r[2], r[3]], [r[0]; 2]);
+    assert!(r[4] > r[5] + 0.5);
+    assert!((0.34..0.85).contains(&r[6]));
+    assert_eq!(r[7], 1.0);
+}
+
+#[test]
+fn studio_patch_generates_relief_in_surface_coordinates_and_filters_small_cells_gpu() {
+    let object = crate::object_wgsl().replace("\r\n", "\n");
+    let source = shader_function(&object, "snow_hash", &[])
+        + &shader_function(&object, "studio_patch", &[])
+        + &shader_function(&object, "studio_relief", &[])
+        + "
+fn rule(v: vec4<f32>) -> f32 {
+    let woven = v.w > 0.0;
+    let uv = v.xy / select(142.0, 184.0, woven);
+    return length(studio_relief(uv, v.z, woven));
+}";
+    let cases = [
+        [0.5, 0.5, 0.0001, 1.0],
+        [0.5, 0.5, 0.0008, 1.0],
+        [0.5, 0.5, 0.002, 1.0],
+        [1.0, 1.5, 0.0001, 1.0],
+        [0.5, 0.5, 0.0001, 0.0],
+        [0.5, 0.5, 0.002, 0.0],
+        [0.5, 0.5, 0.0002, 0.0],
+        [0.5, 0.5, 0.0002, 1.0],
+    ];
+    let Some(r) = evaluate(&source, &cases) else {
+        return;
+    };
+    assert!(r[0] > 0.2 && r[0] > r[1] && r[1] > 0.0);
+    assert_eq!([r[2], r[3], r[5]], [0.0; 3]);
+    assert!(r[4] > 0.001 && r[4] != r[0]);
+    // Same UV, different camera scales within the resolved range.
+    assert_eq!([r[4], r[0]], [r[6], r[7]]);
+}
+
+#[test]
+fn studio_decoder_distinguishes_a_pit_from_a_yarn_crossing_gpu() {
+    let object = crate::object_wgsl().replace("\r\n", "\n");
+    let source = shader_function(&object, "studio_patch", &[])
+        + "
+fn rule(v: vec4<f32>) -> f32 {
+    return studio_patch(v).z;
+}";
+    let cases = [
+        [0.0, 0.0, 0.5, 0.0],
+        [0.0, 0.0, 0.5, 1.0],
+        [0.9, 0.9, 0.5, 0.0],
+        [0.9, 0.9, 0.5, 1.0],
+    ];
+    let Some(r) = evaluate(&source, &cases) else {
+        return;
+    };
+    assert!(r[0] < -0.2 && r[1] > 0.3);
+    assert!(r[2].abs() < 0.05 && r[3].abs() < 0.05);
+}
+
+#[test]
+fn studio_skin_keeps_patch_centres_through_scale_changes_gpu() {
+    let object = crate::object_wgsl().replace("\r\n", "\n");
+    let source: String = [
+        "snow_hash",
+        "snow_rand",
+        "snow_noise3",
+        "studio_patch",
+        "studio_relief",
+        "studio_skin_band",
+        "studio_skin",
+    ]
+    .iter()
+    .map(|name| shader_function(&object, name, &[]))
+    .collect();
+    let source = source
+        + "
+fn rule(v: vec4<f32>) -> f32 {
+    return dot(studio_skin(v.xy, v.z, v.w), vec3<f32>(0.5, 0.25, 1.0));
+}";
+    let cases = [
+        [0.327, 0.443, 0.0001, 0.4],
+        [0.327, 0.443, 0.0001, 0.75],
+        [0.327, 0.443, 0.0001, 1.5],
+        [0.327, 0.443, 0.0001, 5.0],
+        [0.327, 0.443, 0.009, 0.4],
+        [0.327, 0.443, 0.00015, 1.5],
+    ];
+    let Some(r) = evaluate(&source, &cases) else {
+        return;
+    };
+    assert!((r[0] - r[2]).abs() > 0.0001);
+    assert!((r[1] - (r[0] + r[2]) * 0.5).abs() < 0.00001);
+    assert_eq!([r[3], r[4]], [0.0; 2]);
+    assert_eq!(r[2], r[5]);
 }

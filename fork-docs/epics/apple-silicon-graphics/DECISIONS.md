@@ -12,13 +12,16 @@
 | 2026-11-23 | Start GFX-001 in its own branch from personal `develop` | Explicit human request; native-only probe first, wgpu integration and acceptance still pending |
 | 2026-11-26 | Permit local Mac development and disable fork Nightly beta publication | Explicit human request; pinned Rust/build gate retained, CI complementary |
 | 2026-11-26 | Apply the proposed terrain shader control-flow repair from upstream #4945 locally | Same-binary M3 Max comparison restores rendering; MetalFX integration and human session acceptance remain separate gates |
+| 2026-12-13 | Preserve the existing avatar and authored details. Exclude face replacement. | [Material goals and human tests](tasks/GFX-004/AVATAR-2026-12-13.md) |
+| 2026-12-13 | Use local synthetic shader fits behind optional Mac controls. | Personal fork only. No external inference or vendor model distribution. |
+| 2026-12-13 | Keep the disabled shadow switch uniform on macOS for scene compilation. | [M3 Max comparison](METAL-FOLD-2026-12-13.md) |
 
 The original conversation placed particular value on generative changes to
 lighting, skin and materials. Starting with GFX-001 provides a bounded native
 integration step; it does not claim that temporal reconstruction delivers
 that generative effect or that GFX-004 has become unnecessary.
 
-## Proposed design, not yet implemented
+## Original design proposals (November 2026)
 
 - Use a small macOS-only interoperability layer while retaining existing
   platform paths and fallback behaviour.
@@ -31,7 +34,7 @@ that generative effect or that GFX-004 has become unnecessary.
   global-illumination feature.
 - Begin generative evaluation with synthetic demo images before live sessions.
 
-## Open before choosing a runtime implementation
+## Questions from the initial review
 
 1. **Native interoperability:** can the exact wgpu/Metal versions share
    textures and ordered commands with all required usage and lifetime rules?

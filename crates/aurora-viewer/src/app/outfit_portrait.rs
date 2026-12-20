@@ -89,6 +89,8 @@ pub(super) struct Session {
     preview_at: Option<Instant>,
     /// Last significant camera (position, target) and time it moved.
     preview_view: Option<(Vec3, Vec3, Instant)>,
+    /// Fixed eye and target for the offline portrait motion check.
+    demo_view: Option<(Vec3, Vec3)>,
     preview: Option<egui::TextureHandle>,
     shot_wanted: bool,
     shooting: bool,
@@ -160,6 +162,7 @@ impl App {
             pose: None,
             preview_at: None,
             preview_view: None,
+            demo_view: None,
             preview: None,
             shot_wanted: false,
             shooting: false,
@@ -711,6 +714,19 @@ fn demo_mode() -> Option<&'static str> {
     .as_deref()
 }
 
+// Replay the same camera positions on the return leg. Use the initial
+// view each frame so neither joint motion nor accumulated rounding moves it.
+fn demo_orbit_eye(frame: u64, eye: Vec3, target: Vec3) -> Vec3 {
+    let distance = frame.abs_diff(960);
+    if distance >= 160 {
+        return eye;
+    }
+    let t = 1.0 - distance as f32 / 160.0;
+    let amount = t * t * (3.0 - 2.0 * t);
+    let rotation = Quat::from_rotation_z(25.0_f32.to_radians() * amount);
+    target + rotation * (eye - target) * (1.0 + 0.5 * amount)
+}
+
 impl App {
     /// The demo's steps (`AURORA_DEMO_APPEARANCE`): over the showcase, at
     /// frame 600 the auto portrait of the outfit worn (`portrait`), of one
@@ -750,6 +766,10 @@ impl App {
                     match mode {
                         "portrait-bust" => s.settings.framing = portrait::Framing::Bust,
                         "portrait-face" => s.settings.framing = portrait::Framing::Face,
+                        "portrait-face-motion" => {
+                            s.settings.framing = portrait::Framing::Face;
+                            s.settings.angle = portrait::Angle::Front;
+                        }
                         "portrait-profile" => s.settings.angle = portrait::Angle::Profile,
                         _ => {}
                     }
@@ -764,6 +784,21 @@ impl App {
                     _ => {}
                 }
             }
+            800..=1120 if mode == "portrait-face-motion" => {
+                let Some(s) = self
+                    .outfit_portrait
+                    .as_mut()
+                    .filter(|s| !s.over && s.kind == Kind::Studio && !s.batch)
+                else {
+                    return;
+                };
+                s.reframe = None;
+                let (eye, target) = *s.demo_view.get_or_insert((self.camera.position, self.camera.target));
+                let position = demo_orbit_eye(self.frame_count, eye, target);
+                self.camera.set_view(position, target, &mut self.world.agent, &self.settings.camera);
+                // Easing above is frame-based. Bypass the normal time-based camera lag.
+                self.camera.snap();
+            }
             900 if mode == "portrait-shot" => self.outfit_portrait_shoot(),
             _ => {}
         }
@@ -773,6 +808,20 @@ impl App {
 #[cfg(test)]
 mod preview_tests {
     use super::*;
+
+    #[test]
+    fn face_motion_retraces_the_same_views_and_returns_to_the_initial_eye() {
+        let target = Vec3::new(132.0, 126.0, 32.0);
+        let eye = target + Vec3::X;
+        assert_eq!(demo_orbit_eye(800, eye, target), eye);
+        assert_eq!(demo_orbit_eye(1120, eye, target), eye);
+        let offset = demo_orbit_eye(960, eye, target) - target;
+        assert!((offset.length() - 1.5).abs() < 1e-5);
+        assert!((offset.y.atan2(offset.x) - 25.0_f32.to_radians()).abs() < 1e-5);
+        for step in 1..160 {
+            assert_eq!(demo_orbit_eye(800 + step, eye, target), demo_orbit_eye(1120 - step, eye, target));
+        }
+    }
 
     #[test]
     fn preview_waits_for_the_camera_then_refreshes_at_rest() {

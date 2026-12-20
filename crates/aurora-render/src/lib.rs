@@ -1573,7 +1573,12 @@ fn probe(@builtin(global_invocation_id) id:vec3<u32>) {{
         let src = crate::object_wgsl();
         // the scene pass: alpha of the material, tested against the cutoff
         let material = fn_lines(src, "eval_material_base");
-        has_line(&material, "let base_s = sample_tex(rec.tex.x, in.uv);", "eval_material base texel");
+        has_line(&material, "let raw = sample_tex(rec.tex.x, in.uv);", "eval_material base texel");
+        has_line(
+            &material,
+            "let base_s = vec4<f32>(studio_texel(in, rec, raw), raw.a);",
+            "studio reconstruction preserves coverage",
+        );
         has_line(
             &material,
             "m.color = vec4<f32>(srgb_to_linear(base_s.rgb), base_s.a) * rec.base_color;",

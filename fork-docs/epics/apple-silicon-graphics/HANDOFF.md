@@ -11,7 +11,7 @@ The commits below identify the tested work even if the branches advance.
 | GFX-001, temporal MetalFX | [Official renderer and fork preview delay](tasks/GFX-001/OFFICIAL-2026-12-13.md) | Human portrait and fullscreen retest. |
 | [GFX-002, frame interpolation](tasks/GFX-002/README.md) | Design only. Rendered and presented FPS are separate. | Resume only as a separate presentation task. It is independent of neural lighting. |
 | [GFX-003, lighting denoising](tasks/GFX-003/README.md) | Two SSIL candidates exceeded the baseline filter's error. Study branch `codex/gfx-003-upstream-validation`. | Resume only with a different hypothesis and a named signal to denoise. |
-| [GFX-004](tasks/GFX-004/README.md) | [Studio lighting](tasks/GFX-004/STUDIO-2026-12-13.md) and [learned SSIL](tasks/GFX-004/OCCLUSION-2026-12-13.md) are separate options on Mac. | Check motion, colour and cost before enabling by default. |
+| [GFX-004](tasks/GFX-004/README.md) | [Avatar surface detail](tasks/GFX-004/RELIEF-2026-12-13.md) on `codex/neural-lighting`. The original studio and indirect-light options are on personal develop. | Compare motion and material fidelity, then isolate the tracing slowdown. |
 
 ### GFX-001 evidence and build
 
@@ -22,6 +22,20 @@ and [upstream scope](tasks/GFX-001/UPSTREAM.md). The former implementation
 remains on feat/gfx-001-metalfx at feac3f050.
 
 ### GFX-004 evidence
+
+- `aead6dae1` is the diffuse studio integration. The first human trial
+  reported a brightness increase. `bcd884b27` adds learned softbox
+  reflections and texture detail on the local branch. The follow-up uses
+  nearby depth and surface orientation to shape the light on avatars.
+  The next local build uses system and mesh bake channels to guide detail,
+  with a deterministic portrait orbit. Check dark skin, ink, hair and eye
+  glints at multiple distances. The reference still exceeds this model.
+- Keep the avatar's face, shape, expression, colours and distinguishing marks.
+  [Material goals and test cases](tasks/GFX-004/AVATAR-2026-12-13.md) separate current behaviour from
+  proposals for finer detail. Face replacement is out of scope.
+- [Metal compilation](METAL-FOLD-2026-12-13.md) failed with shadows off before the
+  material changes. The local workaround preserves the other optimizations.
+  The separate wall-reflection and 4 FPS report remains unconfirmed.
 
 The 512 × 320 InstructPix2Pix runs took 8.09–8.49 s per image and altered
 authored colours and patterns. The safety checker withheld the avatar

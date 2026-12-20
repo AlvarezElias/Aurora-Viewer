@@ -6,8 +6,8 @@
 | Target hardware | M3 Max; measure the exact configuration before drawing conclusions |
 | Initial research | 2026-11-22 |
 | Fork documentation | 2026-12-13 |
-| Research maturity | Initial analysis recorded; external claims require rechecking before implementation |
-| Runtime evidence on develop | GFX-004 offline stills measured on M3 Max. Human review pending. |
+| Research maturity | Local prototypes measured on M3 Max. Human review pending. |
+| Runtime evidence on develop | Official MetalFX renderer plus optional studio lighting and indirect filtering in the personal fork. |
 | First implementation task | GFX-001 |
 
 ## Purpose
@@ -17,7 +17,9 @@ alongside experimental changes to the appearance of lighting and materials.
 Generative image enhancement remains the human's main visual interest.
 GFX-001 supplies native temporal reconstruction. Generative relighting remains a separate research task.
 
-This index describes the work present on personal `develop`. The native MetalFX prototype and denoising investigations also have separate task branches.
+Personal `develop` at `aead6dae1` contains the first studio build.
+The [material extension](tasks/GFX-004/AVATAR-2026-12-13.md) and [Metal compilation fix](METAL-FOLD-2026-12-13.md)
+are on `codex/neural-lighting`. These local changes have no upstream release.
 
 [Start here when resuming this work](HANDOFF.md).
 
@@ -28,7 +30,7 @@ This index describes the work present on personal `develop`. The native MetalFX 
 | [GFX-001](tasks/GFX-001/README.md) | Native MetalFX temporal reconstruction | [M3 Max comparison](tasks/GFX-001/OFFICIAL-2026-12-13.md) | Official renderer on develop | Human retest and [upstream assessment](tasks/GFX-001/UPSTREAM.md). |
 | [GFX-002](tasks/GFX-002/README.md) | Native frame interpolation | Analysed | Not started | Reuse GFX-001 input/interoperability work; design UI composition and frame pacing |
 | [GFX-003](tasks/GFX-003/README.md) | Neural denoising for lighting | Two SSIL candidates tested | Offline on `codex/gfx-003-upstream-validation` | Both candidates exceeded the existing filter’s error. A new experiment needs a different hypothesis. |
-| [GFX-004](tasks/GFX-004/README.md) | [Studio lighting](tasks/GFX-004/STUDIO-2026-12-13.md) and [learned SSIL](tasks/GFX-004/OCCLUSION-2026-12-13.md) | Synthetic validation | Optional on macOS | Check motion and colour. |
+| [GFX-004](tasks/GFX-004/README.md) | [Materials and avatar identity](tasks/GFX-004/AVATAR-2026-12-13.md) | Optional studio and indirect-light controls on Mac. Local reflection and texture extension. | Check motion, fidelity and cost with real outfits. |
 
 GFX-003 and GFX-004 are distinct research tracks, not automatic successors to
 frame interpolation. Their additional prerequisites may keep them at the
