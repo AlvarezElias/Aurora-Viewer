@@ -2,6 +2,8 @@
 
 Upstream now tracks its work in the AV plan. This file retains the personal fork entries.
 
+- 🟡 Sync official main `1d3f584fe` (2026-12-24). Keep the Mac neural SSIL selector alongside the surface occlusion changes in #6887 and preserve direct presentation. [Upstream coordination](https://github.com/Aurora-Viewer/Aurora-Viewer/issues/7150) tracks the experiment. Matched captures, performance measurements on this baseline and human validation are pending.
+
 - 🟡 Sync official main `8b17e0256` (2026-12-20). Keep lens presets with the new rear-view reset and separate distant rain from studio lighting. Include studio changes through `76a328b07` and keep avatar surface hints separate from joint products. Human validation pending.
 
 - ✅ Personal fork collaboration toolkit (human request, 2026-11-23; task `fork-collaboration-toolkit`; no issue): add three project skills, focused collaboration guidance and a reviewer definition; generate the personal presentation from canonical fork Markdown with explicit evidence gates. Twenty-one Python tests, all three skill validators, reviewer TOML parsing, generated JavaScript syntax and 60 local links/anchors across 11 Markdown documents pass; browser checks cover search, stage filtering, document navigation and wrapped lists. Full `check.ps1` unavailable because PowerShell is not installed. MCP is deferred; viewer implementation, GPU measurements and human runtime acceptance remain pending.
